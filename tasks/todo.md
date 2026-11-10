@@ -885,3 +885,24 @@
 - article-review: reader-reviewer は1回目「要改善」(高1・中6・低1: 次回日程の案内、概要の分割、Final A の定義位置、節の並び、他種目の導線、タイムの幅、h2 の検索語、リード末尾)→ 反映して2回目「合格」。yomiyasu(lint 95)で4箇所(読点、「歴代の強い団体」、大会名の繰り返し、「トップチーム」)。proofreader は1回目「要改善」(要修正3: 高校の優勝2件が「大学」に入る、新人選手権の優勝クルーが出るという根拠のない文、エルゴ基準のパラ除外)→ 反映して2回目「合格」。2回目の報告の女子の内訳(55/2/51)は校正側の数え違いで、実データの再集計は本文どおり57/2/49
 - lint(既存の警告1件のみ)/ vitest 26件 / build 通過、OG 2008枚(`out/og/1fac7ecb730057.png` が記事の画像)
 - 残件: 2027年の要項が出たら `schedule.json` の行と、page.tsx の `BULLETIN_YEAR` / `BULLETIN_CHECKED` / JARA の4 URL / 「種目と出場条件」の段落 / `articles.ts` の description を差し替える。年別の結果記事 `all-japan-championship-<YYYY>-results` はまだ無く、足せば自動で節に載る。push は未実施
+
+# ソフト404の通知と検索クエリURLのクロール (2026-11-10)
+
+### 背景
+- 2026-11-09 に Search Console から「ソフト 404」の通知。対象は 1 件 `/search?organization=トヨタR.C`(初検出 11/07、クロール 10/29)
+- 原因: 団体ページが `/search?organization=トヨタR.C.` にリンクしていて、Google が末尾の「.」を落とした URL で取得。団体名は完全一致で絞るので 0 件になり、200 のまま「該当データがありません」を返した(本番で再現。「.」付きは 3 件出る)
+- 同じレポートで「クロール済み - インデックス未登録」343 件のうち 262 件が `/search?…`(`q=選手名` 252・`organization=` 5・`competition+year` 5)、31 件が旧ホームの `/?…`。選手 692・団体 393・種目・大会・年の各ページが検索ページへクエリ付きでリンクしていて、Google が辿っている。検索ページは JS 実行前の HTML が空で、noindex も JS で付く
+
+### Spec / Plan
+- [x] 1. `app/robots.ts` に `Disallow: /search?` を足す(クエリ付きの検索 URL だけ。`/search` 自体は残す)
+- [x] 2. build で `out/robots.txt` を確認、lint / tsc / vitest、コミット。push はユーザー指示待ち
+
+### 判断
+- 存在しない URL は 404 を返していて設定ミスではない。ソフト 404 は 1 件で、もともと noindex の検索結果ページなので実害はない
+- 内部リンクは利用者の導線なので消さない。nofollow はヒント扱いで既知の URL の再クロールを止めないので、robots.txt で止める(サイト内検索の結果ページはクロールさせないのが Google の案内どおり)
+- 年+大会の検索 URL は `/results/…` へ canonical していたが、静的な `/results` ページへ各所から直接リンクしているので、止めても失うものはない
+- 旧ホームのクエリ URL(`/?year=…` 31 件)はもうリンク元がなく、放置で減る。robots では止めない
+
+### Review
+- `out/robots.txt` に `Disallow: /search?` が出ること、サイトマップにクエリ付きの検索 URL が無いこと(`/search` 1 件のみ)を確認。lint(既存警告 1)/ tsc / vitest 26 件 / build 通過
+- 残件: push 後に本番の robots.txt を確認。次回の定点観測で「クロール済み - インデックス未登録」の `/search?` が減り「robots.txt によりブロック」に移るかを見る。ソフト 404 は GSC の「修正を検証」を押せば消える(押さなくても再クロールで消える)
