@@ -932,7 +932,8 @@
 - 社会人のシングルスカルは organization に「櫻間 達也（ＮＴＴ東日本Ａ）」と個人名が入るので、並びにはカッコ内の所属だけを出す(`orgLabel`)
 - 選び方に weight(歴代の本数・大会の数)を足し、同じ種類の中で題材の厚いものを先にした(PR3 男子ペアが大会前の週に先頭に来ていた)
 - vitest 52件(x-topics 20件)、lint(既存警告1)、tsc 通過。2026年の各月曜を順に回し、種類がほぼ順に回ること、大会の前後の週にその大会の話題が出ることを確認
-- 残件: X アカウントの作成と Developer 登録、GitHub Secrets(X_API_KEY ほか4つ)の設定、push 後に workflow_dispatch でドライラン、4週ほど job summary を読んでから `X_AUTO_POST=true`。ハッシュタグは `#ローイング` のみ(変えるなら workflow の `--hashtags`)
+- 2026-11-19: main へ push 済み。X は既存の @regattanavi を使うと決定し、`.env` の鍵を GitHub Secrets に登録(`gh secret set --env-file`)。workflow_dispatch(today=2026-11-23)のドライランは成功(Post/Record はスキップ、summary に本文)。
+- 残件: 4週ほど job summary を読んでから `X_AUTO_POST=true`。ハッシュタグは `#ローイング` のみ(変えるなら workflow の `--hashtags`)
 
 # 大会日程ページ `/schedule` (2026-11-19)
 

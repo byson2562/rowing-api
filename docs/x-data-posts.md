@@ -111,7 +111,7 @@ scripts/x-post.mjs              既存。`--file` で本文ファイルを読め
 - `scripts/x-topics.ts --preview` で全候補の本文、`--list` で key と長さの一覧、`--pick --today YYYY-MM-DD` でその日に選ばれる1本が見られる。
 - 投稿履歴は `frontend/` の外に置く。ワークフローが main にコミットしても deploy-cloudflare(`frontend/**` の push で起動)が走らないようにするため。
 - ワークフローの流れ: checkout → `npm ci` → `npx tsx scripts/x-topics.ts --pick --today <JST> --posted ../.github/x-posts/posted.json` → 本文を job summary に出す → リポジトリ変数 `X_AUTO_POST` が `true`(または手動実行の `post` が true)のときだけ `node scripts/x-post.mjs --file` で投稿 → 履歴に追記して main へコミット(`git pull --rebase` してから push。取り込みの bot と同じ)。候補が無い週は何もせず終わる。
-- 認証情報は GitHub の Secrets(`X_API_KEY` / `X_API_SECRET` / `X_ACCESS_TOKEN` / `X_ACCESS_SECRET`)。`docs/x-posting.md` の手順でアカウント側を用意する。Free プランの月 500 件に対して月 4〜5 件。
+- 認証情報は GitHub の Secrets(`X_API_KEY` / `X_API_SECRET` / `X_ACCESS_TOKEN` / `X_ACCESS_SECRET`)。@regattanavi の鍵を登録済み(2026-11-19)。投稿は月 4〜5 件。
 - 投稿はテキストとリンクだけ。画像は付けない(リンク先の OG 画像がカードとして出る。`summary_large_image` は設定済み)。
 
 ## 運用の段階
@@ -132,7 +132,7 @@ scripts/x-post.mjs              既存。`--file` で本文ファイルを読め
 
 - ハッシュタグ。既定は `#ローイング` だけ。`#ボート` を足すかは、X でどちらの語で探されているかによる(サイトの title の「ローイング（ボート）」ルールはハッシュタグには当てない)。
 - 曜日と時刻。既定は月曜 12:00 JST。
-- X アカウント。@regattanavi は空きを確認済みだが、作成と Developer 登録(`docs/x-posting.md` の手順1〜5)は手作業。表示名の案は「レガッタナビ｜ローイング（ボート）成績・記録(非公式)」。
+- X アカウントは既存の @regattanavi(レガッタナビ)を使う(決定 2026-11-19)。表示名を「レガッタナビ｜ローイング（ボート）成績・記録(非公式)」のようにするかは任意。
 
 ## 既知の制約
 
