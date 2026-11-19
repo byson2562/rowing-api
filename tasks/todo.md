@@ -962,3 +962,28 @@
 - 検証: vitest 52 件、lint(既存警告 1)、tsc、`npm run build`(`out/schedule.html`、サイトマップ 1 件、OG 2,008→2,009 枚)。dev で内部リンク 6 本が 200、公式ページ 9 本と高校選抜の外部リンクが 200、結果ページ 4 本は本番で 200。横はみ出しなし(375px で表 335px)
 - ビルドの注意: 1 回目の `next build` が「Next.js に既知の脆弱性がある」という警告で止まった(再実行で通過)。`npm audit` で確認すると next 16.4.2 に moderate 2 件(GHSA-mfr8-8qww-v76h、GHSA-vc7v-qv4w-wrv8、修正は 16.4.6)。どちらもサーバー側の `use cache` の話で、静的エクスポートのこのサイトでは実行されないが、別件で上げる
 - 残件: push。JARA が 2027 年度の日程を出したら `schedule.json` の `season` / `nextSeasonNote` と 3 つの配列を入れ替える(JARA は年度替わりに `/race/current/` の各大会ページを `/race/<年>/` へ移すので、入れ替え前は公式ページのリンクが切れる)。効果は GSC で「ローイング 大会日程」「ローイング 大会 2027」の表示を見る
+
+# Next.js 16.4.2 → 16.4.6 と本番依存の脆弱性対応 (2026-11-19)
+
+### 背景
+- `/schedule` の作業中、ローカルの `npm run build` が 1 回目だけ「Your version of Next.js is affected by a known security vulnerability」(SecurityFatalError)で止まった。`npm audit --omit=dev` では next 16.4.2 に moderate 2 件(GHSA-mfr8-8qww-v76h、GHSA-vc7v-qv4w-wrv8、対象 16.2.0〜16.4.4)、ほかに high 3 件
+
+### Plan
+- [x] 1. `next` と `eslint-config-next` を 16.4.6 に上げる(どちらも版を固定している)
+- [x] 2. `npm audit --omit=dev` を取り直し、残った high の経路を調べる。patch / minor で直るものは直す
+- [x] 3. tsc / lint / vitest / build。ビルドが 1 回で通ること、`out/` の件数が変わらないこと
+- [x] 4. `npx serve out -l 5177` で 6 ページを確認
+- [x] 5. コミット。push はユーザー指示待ち
+
+### 判断
+- high 3 件はどれも間接依存で、親が許している範囲の中に修正版があった。`npm update lodash nanoid source-map-js` で lock だけを動かした(`package.json` の変更は next と eslint-config-next の 2 行)
+  - lodash 4.17.23 → 4.18.1: recharts(`/search` のグラフ)から入る。recharts は `lodash/omit` などを import していて、クライアントの JS に入る唯一の件
+  - nanoid 3.3.16 → 3.3.20、source-map-js 1.2.1 → 1.2.3: next が依存する postcss から入る。ビルド時に CSS を処理するだけで、`out/` には入らない
+- 開発用の依存(vitest・wrangler・satori・typescript-eslint)の audit は今回の範囲外にした。vitest は 2 → 5、satori は版の付け替えと、major の更新が要るものが混ざる
+
+### Review
+- `npm audit --omit=dev` は 4 件(moderate 1・high 3) → 0 件
+- ビルドを止めていたのは Next.js の「エージェント向けのアップグレード通知」(`node_modules/next/dist/lib/upgrade/nudge.js`、既定で `experimental.agentUpgrade: 'security'`)。AI エージェントが `next build` / `next dev` を実行し、入っている版に勧告があるときだけ 1 回エラーで止め、5 分以内の再実行は通す。エージェントでも端末でもない実行(GitHub Actions の `npm run build`)は通知を出さずに進むので、deploy-cloudflare が止まる心配は無かった。止まりうるのは、Claude がビルドを回す場面(ローカルの作業と、結果記事のクラウド routine)
+- 検証: tsc、lint(既存の警告 1 件のみ)、vitest 52 件、`npm run build` は 1 回目で完走(警告なし)。`out/` は 14,274 ファイルのまま(`_next/` 以外のパスは完全一致、`_next/` は 160 件のまま)、OG は 2,009 枚のまま。`npm ci --dry-run` で lock の整合も確認
+- ブラウザ(`out/` を serve): `/`、`/search?year=2025`、`/results/2026`、`/schedule`、`/articles/what-is-rowing`、`/athletes` の title・h1・本文が出て、コンソールエラーなし。`/search?year=2025` でグラフを開き、棒グラフ 2 つ(棒 16 本)が描けることを確認(lodash の更新の影響なし)
+- 残件: push。開発用の依存の audit は 20 件(critical 2・high 4・moderate 14)が残る。範囲内で直るもの: brace-expansion・picomatch・minimatch(typescript-eslint 経由)、undici(wrangler → miniflare 経由)。major が要るもの: vitest 2 → 5(tinypool・vite・esbuild・@vitest/mocker・vite-node)、satori(fflate)。どれもテスト・lint・OG 生成・デプロイの道具で、配信する `out/` には入らない
