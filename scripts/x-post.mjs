@@ -4,12 +4,13 @@
 // 使い方:
 //   node scripts/x-post.mjs "ポスト本文"
 //   node scripts/x-post.mjs --dry-run "本文の確認だけ"
+//   node scripts/x-post.mjs --file post.txt [--out result.json]   改行つきの本文をファイルから読む。--out に { id, url } を書く
 //
 // 認証情報は環境変数、なければリポジトリ直下の .env から読む(gitignore済み):
 //   X_API_KEY / X_API_SECRET / X_ACCESS_TOKEN / X_ACCESS_SECRET
 
 import crypto from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -61,10 +62,19 @@ function oauthHeader(method, url, creds) {
 async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
-  const text = args.filter((a) => a !== "--dry-run").join(" ").trim();
+  let file = null;
+  let out = null;
+  const rest = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === "--dry-run") continue;
+    if (args[i] === "--file") file = args[++i];
+    else if (args[i] === "--out") out = args[++i];
+    else rest.push(args[i]);
+  }
+  const text = (file ? readFileSync(file, "utf8") : rest.join(" ")).trim();
 
   if (!text) {
-    console.error('使い方: node scripts/x-post.mjs [--dry-run] "ポスト本文"');
+    console.error('使い方: node scripts/x-post.mjs [--dry-run] "ポスト本文" | --file post.txt [--out result.json]');
     process.exit(1);
   }
 
@@ -117,7 +127,10 @@ async function main() {
     console.error(JSON.stringify(body, null, 2));
     process.exit(1);
   }
-  console.log(`投稿成功: https://x.com/i/status/${body.data?.id ?? "(id不明)"}`);
+  const id = body.data?.id ?? null;
+  const postUrl = id ? `https://x.com/i/status/${id}` : null;
+  console.log(`投稿成功: ${postUrl ?? "(id不明)"}`);
+  if (out) writeFileSync(out, `${JSON.stringify({ id, url: postUrl })}\n`);
 }
 
 main();

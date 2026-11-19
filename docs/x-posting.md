@@ -30,7 +30,12 @@ node scripts/x-post.mjs --dry-run "本文"
 
 # 投稿する
 node scripts/x-post.mjs "本文"
+
+# 改行つきの本文をファイルから読む。--out に { id, url } を書く(週1のデータ話題のワークフローが使う)
+node scripts/x-post.mjs --file post.txt --out result.json
 ```
+
+週1本のデータの話題は `.github/workflows/x-data-post.yml` が自動で出す(`docs/x-data-posts.md`)。GitHub の Secrets に上の4つのキーを同じ名前で置き、リポジトリ変数 `X_AUTO_POST` を `true` にすると投稿が始まる。
 
 成功するとポストのURLが表示される。
 

@@ -915,10 +915,10 @@
 
 ### Spec / Plan
 - [x] 1. 設計書 `docs/x-data-posts.md`(投稿の型、話題8種類と見送り2種類、時期と頻度、仕組み、運用の段階、検証、決めてほしいこと、既知の制約)
-- [ ] 2. `frontend/lib/x-topics.ts` + `x-topics.test.ts`(候補の生成・選択・文面)
-- [ ] 3. `frontend/scripts/x-topics.ts`(CLI、tsx)と `scripts/x-post.mjs` の `--file`
-- [ ] 4. `.github/workflows/x-data-post.yml` と `.github/x-posts/posted.json`、`X_AUTO_POST` 変数でのゲート
-- [ ] 5. 検証(vitest、2026年の各月曜で --pick、workflow_dispatch のドライラン)
+- [x] 2. `frontend/lib/x-topics.ts` + `x-topics.test.ts`(候補の生成・選択・文面)
+- [x] 3. `frontend/scripts/x-topics.ts`(CLI、tsx)と `scripts/x-post.mjs` の `--file` / `--out`
+- [x] 4. `.github/workflows/x-data-post.yml` と `.github/x-posts/posted.json`、`X_AUTO_POST` 変数でのゲート
+- [x] 5. 検証(vitest、2026年の各月曜で --pick)。workflow_dispatch のドライランは push 後
 
 ### 判断
 - 文面はテンプレで出す(LLM に書かせない)。数字の並びが主役で、記事の方針(筆者の視点なし・飾りなし)をそのまま当てられる
@@ -927,4 +927,9 @@
 - 投稿履歴は `frontend/` の外に置き、bot のコミットで deploy-cloudflare が走らないようにする
 
 ### Review
-- 設計のみ。実装は未着手。決めてほしいこと(ハッシュタグ、曜日時刻、X アカウントの作成)は設計書の末尾
+- 候補は実データで 90 本(遠ざかる年数47・歴代5本19・歴代順位13・団体別優勝数7・優勝回数2・連覇1・着差1)。全日本選手権の着差は団体名が長く上限を超えるので落ちる
+- X の上限(重みづけ280)に収めるため、設計から変えた点: 注記を「(収録は2009年以降)」に短縮し収録範囲に左右される話題だけに付ける、並びの大会名を「全日本/社会人/新人/インカレ」に短縮、大会別の歴代順位はタイムを書かず順位と団体だけ、種目別の歴代順位(3大会以上)を追加、団体別優勝数は2団体から出す
+- 社会人のシングルスカルは organization に「櫻間 達也（ＮＴＴ東日本Ａ）」と個人名が入るので、並びにはカッコ内の所属だけを出す(`orgLabel`)
+- 選び方に weight(歴代の本数・大会の数)を足し、同じ種類の中で題材の厚いものを先にした(PR3 男子ペアが大会前の週に先頭に来ていた)
+- vitest 52件(x-topics 20件)、lint(既存警告1)、tsc 通過。2026年の各月曜を順に回し、種類がほぼ順に回ること、大会の前後の週にその大会の話題が出ることを確認
+- 残件: X アカウントの作成と Developer 登録、GitHub Secrets(X_API_KEY ほか4つ)の設定、push 後に workflow_dispatch でドライラン、4週ほど job summary を読んでから `X_AUTO_POST=true`。ハッシュタグは `#ローイング` のみ(変えるなら workflow の `--hashtags`)

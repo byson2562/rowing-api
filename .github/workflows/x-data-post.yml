@@ -1,0 +1,123 @@
+name: X data post
+
+# 収録データから読み取れる話題を週1本 X に出す(docs/x-data-posts.md)。
+# 候補の生成と選択は frontend/lib/x-topics.ts、投稿は scripts/x-post.mjs。
+#
+# リポジトリ変数 X_AUTO_POST が "true" のときだけ実際に投稿し、それ以外は本文を
+# job summary に出すだけ(ドライラン)。手動実行では today を指定して先の週の本文も確かめられる。
+# 投稿したら .github/x-posts/posted.json に履歴を足して main へコミットする
+# (frontend/ の外なので deploy-cloudflare は走らない)。
+on:
+  schedule:
+    - cron: "0 3 * * 1" # 月曜 12:00 JST
+  workflow_dispatch:
+    inputs:
+      today:
+        description: "判定に使う日付 YYYY-MM-DD(省略時は JST の今日)"
+        required: false
+        type: string
+      post:
+        description: "X_AUTO_POST が未設定でも投稿する"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: x-data-post
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Pick a topic
+        id: pick
+        working-directory: frontend
+        env:
+          TODAY_INPUT: ${{ inputs.today }}
+        run: |
+          set -euo pipefail
+          today="${TODAY_INPUT:-$(TZ=Asia/Tokyo date +%F)}"
+          echo "today=${today}" >> "${GITHUB_OUTPUT}"
+          if npx tsx scripts/x-topics.ts --pick --today "${today}" --posted ../.github/x-posts/posted.json --out "${RUNNER_TEMP}/pick.json" > /dev/null; then
+            echo "found=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "found=false" >> "${GITHUB_OUTPUT}"
+            echo "出せる候補がありませんでした(${today})" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Show the post
+        if: steps.pick.outputs.found == 'true'
+        run: |
+          set -euo pipefail
+          python3 - "${RUNNER_TEMP}/pick.json" "${RUNNER_TEMP}/post.txt" <<'PY' >> "${GITHUB_STEP_SUMMARY}"
+          import json, sys
+          pick = json.load(open(sys.argv[1], encoding="utf-8"))
+          open(sys.argv[2], "w", encoding="utf-8").write(pick["text"])
+          print(f"## {pick['date']} の候補: `{pick['key']}` ({pick['kind']})\n")
+          print("```text")
+          print(pick["text"])
+          print("```")
+          PY
+          cat "${RUNNER_TEMP}/post.txt"
+
+      - name: Post to X
+        id: post
+        if: steps.pick.outputs.found == 'true' && (vars.X_AUTO_POST == 'true' || inputs.post == true)
+        env:
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+        run: |
+          set -euo pipefail
+          node scripts/x-post.mjs --file "${RUNNER_TEMP}/post.txt" --out "${RUNNER_TEMP}/posted.json"
+          echo "posted=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Record the post
+        if: steps.post.outputs.posted == 'true'
+        run: |
+          set -euo pipefail
+          python3 - "${RUNNER_TEMP}/pick.json" "${RUNNER_TEMP}/posted.json" .github/x-posts/posted.json <<'PY'
+          import json, sys
+          pick = json.load(open(sys.argv[1], encoding="utf-8"))
+          posted = json.load(open(sys.argv[2], encoding="utf-8"))
+          path = sys.argv[3]
+          ledger = json.load(open(path, encoding="utf-8"))
+          entry = {"key": pick["key"], "kind": pick["kind"], "date": pick["date"]}
+          if posted.get("url"):
+              entry["url"] = posted["url"]
+          ledger["posts"].append(entry)
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(ledger, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/x-posts/posted.json
+          git commit -m "chore(x): record the data post for $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["date"])' "${RUNNER_TEMP}/pick.json")"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "投稿を記録しました: $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("url", ""))' "${RUNNER_TEMP}/posted.json")" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Dry run notice
+        if: steps.pick.outputs.found == 'true' && steps.post.outputs.posted != 'true'
+        run: echo "ドライラン(X_AUTO_POST が true でないため投稿していません)" >> "${GITHUB_STEP_SUMMARY}"

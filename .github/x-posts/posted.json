@@ -1,0 +1,4 @@
+{
+  "_comment": "X に出したデータの話題の履歴。.github/workflows/x-data-post.yml が追記する。key は frontend/lib/x-topics.ts の候補の key で、同じ key は1年空けないと出さない。frontend/ の外に置くのは、このファイルのコミットで deploy-cloudflare を走らせないため",
+  "posts": []
+}
