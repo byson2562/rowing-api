@@ -11,6 +11,26 @@ export type ScheduledCompetition = {
   venue: string;
   url: string;
   guide?: string; // 関連するガイド記事の slug
+  alias?: string; // 通称(インカレ など)
+  area?: string; // 開催地(都道府県・市)
+  course?: string; // コース名
+};
+
+/** /schedule の一覧の1行。category があれば当サイトが結果を収録している大会(併催を含む) */
+export type SeasonEvent = {
+  name: string;
+  alias?: string;
+  start: string; // YYYY-MM-DD
+  end: string; // YYYY-MM-DD
+  area: string; // 開催地(国内は都道府県・市、国際大会は国・都市)
+  course?: string;
+  url?: string; // 主催者の大会ページ
+  category?: string;
+  guide?: string;
+};
+
+export type SeasonRow = SeasonEvent & {
+  resultsHref: string | null; // 収録済みの大会ページ。未収録・収録対象外は null
 };
 
 export type ScheduleStatus = "upcoming" | "ongoing" | "awaiting_results";
@@ -21,7 +41,15 @@ export type FeaturedCompetition = {
   daysUntil: number; // upcoming のとき開始日までの日数(0=当日)
 };
 
-const schedule = scheduleJson as { competitions: ScheduledCompetition[] };
+const schedule = scheduleJson as {
+  source: string;
+  updatedAt: string;
+  season: number;
+  nextSeasonNote: string;
+  competitions: ScheduledCompetition[];
+  otherDomestic: SeasonEvent[];
+  international: SeasonEvent[];
+};
 
 // 「次の大会」を出すのは開始が何日先まで、か。遠すぎる大会を出し続けないための上限
 const UPCOMING_WINDOW_DAYS = 90;
@@ -73,6 +101,71 @@ export async function featuredCompetition(now: Date = new Date()): Promise<Featu
   const recorded = new Map<string, boolean>();
   for (const c of schedule.competitions) recorded.set(c.name, await hasRecordedResults(c));
   return pickFeaturedCompetition(schedule.competitions, today, (c) => recorded.get(c.name) ?? false);
+}
+
+/**
+ * /schedule 用: 大会を開催日順(開始日 → 終了日 → 渡した順)に並べ、収録済みの大会ページを付ける。
+ * 「開催中」「終了」のような日付で変わる状態は付けない(静的ビルドなので再ビルドまで古いままになる)。
+ */
+export function buildSeasonRows(
+  events: SeasonEvent[],
+  resultsHrefOf: (event: SeasonEvent) => string | null
+): SeasonRow[] {
+  return events
+    .map((event, index) => ({ event, index }))
+    .sort(
+      (a, b) =>
+        a.event.start.localeCompare(b.event.start) || a.event.end.localeCompare(b.event.end) || a.index - b.index
+    )
+    .map(({ event }) => ({ ...event, resultsHref: event.category ? resultsHrefOf(event) : null }));
+}
+
+/** 年度の情報(/schedule の見出し・注記に出す) */
+export function seasonInfo() {
+  return {
+    season: schedule.season,
+    nextSeasonNote: schedule.nextSeasonNote,
+    source: schedule.source,
+    updatedAt: schedule.updatedAt
+  };
+}
+
+/** /schedule 用: 国内大会(収録している大会+それ以外)を開催日順に返す */
+export async function listDomesticSchedule(): Promise<SeasonRow[]> {
+  const recorded: SeasonEvent[] = schedule.competitions.map((c) => ({
+    name: c.name,
+    alias: c.alias,
+    start: c.start,
+    end: c.end,
+    area: c.area ?? c.venue,
+    course: c.course,
+    url: c.url,
+    category: c.category,
+    guide: c.guide
+  }));
+  const events = [...recorded, ...schedule.otherDomestic];
+
+  // 年ごとに「カテゴリ → 収録している大会名」を引けるようにする
+  const recordedNames = new Map<string, Map<string, string>>();
+  for (const year of new Set(events.filter((e) => e.category).map((e) => e.start.slice(0, 4)))) {
+    const byCategory = new Map<string, string>();
+    (await allResults({ year })).forEach((row) => {
+      const category = competitionCategoryOf(row.competition_name);
+      if (category && !byCategory.has(category)) byCategory.set(category, row.competition_name);
+    });
+    recordedNames.set(year, byCategory);
+  }
+
+  return buildSeasonRows(events, (event) => {
+    const year = event.start.slice(0, 4);
+    const name = event.category ? recordedNames.get(year)?.get(event.category) : undefined;
+    return name ? `/results/${year}/${encodeURIComponent(name)}` : null;
+  });
+}
+
+/** /schedule 用: 国際大会を開催日順に返す */
+export function listInternationalSchedule(): SeasonRow[] {
+  return buildSeasonRows(schedule.international, () => null);
 }
 
 /** 「10月23日(金)〜25日(日)」のような日程表記 */

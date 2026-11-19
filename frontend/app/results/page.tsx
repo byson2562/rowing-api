@@ -194,7 +194,8 @@ export default async function ResultsIndexPage() {
       ) : null}
 
       <p className="static-cta">
-        条件を組み合わせて探す場合は<Link href="/search">記録検索ページ</Link>をご利用ください。
+        条件を組み合わせて探す場合は<Link href="/search">記録検索ページ</Link>をご利用ください。今年度の開催日と会場は
+        <Link href="/schedule">大会日程</Link>にあります。
       </p>
     </main>
   );

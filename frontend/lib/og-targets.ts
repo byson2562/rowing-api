@@ -23,6 +23,7 @@ export const FIXED_OG = {
   sponsor: { title: "スポンサー募集", subtitle: "レガッタナビ" },
   articles: { title: "記事・データ分析", subtitle: "ローイング大会結果データベース" },
   results: { title: "年度別 大会結果一覧", subtitle: "ローイング大会結果" },
+  schedule: { title: "ローイング（ボート）大会日程", subtitle: "全日本・インカレ・インターハイ・国スポ" },
   records: { title: "歴代最速タイム", subtitle: "種目別ランキング" },
   organizations: { title: "団体別 成績一覧", subtitle: "ローイング大会結果" },
   athletes: { title: "選手別 成績一覧", subtitle: "シングルスカル" }

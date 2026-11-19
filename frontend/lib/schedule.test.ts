@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDateRange, pickFeaturedCompetition, todayInTokyo, type ScheduledCompetition } from "./schedule";
+import {
+  buildSeasonRows,
+  formatDateRange,
+  listDomesticSchedule,
+  listInternationalSchedule,
+  pickFeaturedCompetition,
+  seasonInfo,
+  todayInTokyo,
+  type ScheduledCompetition,
+  type SeasonEvent
+} from "./schedule";
 
 const freshman: ScheduledCompetition = {
   name: "第67回全日本新人ローイング選手権大会",
@@ -58,6 +68,69 @@ describe("formatDateRange", () => {
   });
   it("1日だけの大会は範囲にしない", () => {
     expect(formatDateRange("2026-11-01", "2026-11-01")).toBe("11月1日(日)");
+  });
+});
+
+describe("buildSeasonRows", () => {
+  const interhigh: SeasonEvent = { name: "インターハイ", start: "2026-08-10", end: "2026-08-13", area: "滋賀県大津市" };
+  const intercollege: SeasonEvent = {
+    name: "インカレ",
+    start: "2026-08-26",
+    end: "2026-08-30",
+    area: "埼玉県戸田市",
+    category: "全日本大学選手権"
+  };
+  const japanOpen: SeasonEvent = {
+    name: "ジャパンオープン",
+    start: "2026-08-29",
+    end: "2026-08-30",
+    area: "埼玉県戸田市",
+    category: "全日本大学選手権"
+  };
+  const oxford: SeasonEvent = { ...intercollege, name: "オックスフォード盾" };
+
+  it("開始日順に並べ、同じ日程は渡した順を保つ", () => {
+    const rows = buildSeasonRows([japanOpen, intercollege, oxford, interhigh], () => null);
+    expect(rows.map((r) => r.name)).toEqual(["インターハイ", "インカレ", "オックスフォード盾", "ジャパンオープン"]);
+  });
+
+  it("category のある大会にだけ結果ページを引く。収録対象外は null", () => {
+    const rows = buildSeasonRows([interhigh, intercollege], (event) => `/results/2026/${event.name}`);
+    expect(rows.find((r) => r.name === "インターハイ")?.resultsHref).toBeNull();
+    expect(rows.find((r) => r.name === "インカレ")?.resultsHref).toBe("/results/2026/インカレ");
+  });
+
+  it("収録前(結果ページが引けない)は null のまま", () => {
+    expect(buildSeasonRows([intercollege], () => null)[0].resultsHref).toBeNull();
+  });
+});
+
+describe("年度の日程データ(data/schedule.json)", () => {
+  it("国内大会は開催日順で、日付は年度内・開始≦終了", async () => {
+    const { season } = seasonInfo();
+    const rows = await listDomesticSchedule();
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((row) => {
+      expect(row.start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(row.start <= row.end).toBe(true);
+      expect(Number(row.start.slice(0, 4))).toBe(season);
+    });
+    expect(rows.map((r) => r.start)).toEqual([...rows.map((r) => r.start)].sort());
+  });
+
+  it("収録している大会は結果ページへ、併催の大会も同じページへ送る", async () => {
+    const rows = await listDomesticSchedule();
+    const intercollege = rows.find((r) => r.category === "全日本大学選手権" && r.guide);
+    const joint = rows.filter((r) => r.category === "全日本大学選手権" && !r.guide);
+    expect(intercollege?.resultsHref).toMatch(/^\/results\/\d{4}\//);
+    joint.forEach((row) => expect(row.resultsHref).toBe(intercollege?.resultsHref));
+    rows.filter((r) => !r.category).forEach((row) => expect(row.resultsHref).toBeNull());
+  });
+
+  it("国際大会は開催日順で、結果ページを持たない", () => {
+    const rows = listInternationalSchedule();
+    expect(rows.map((r) => r.start)).toEqual([...rows.map((r) => r.start)].sort());
+    rows.forEach((row) => expect(row.resultsHref).toBeNull());
   });
 });
 

@@ -266,7 +266,9 @@ export default async function WhatIsRowing() {
           </table>
         </div>
         <p>
-          全日本軽量級選手権は{lastLightweightYear ? `${lastLightweightYear}年まで` : ""}の収録です。高校生の全国大会(インターハイ、国スポ、高校選抜)と中学生・マスターズの大会は当サイトの収録対象外です。結果は日本ローイング協会や各大会の公式サイトで確認してください。
+          全日本軽量級選手権は{lastLightweightYear ? `${lastLightweightYear}年まで` : ""}の収録です。高校生の全国大会(インターハイ、国スポ、高校選抜)と中学生・マスターズの大会は当サイトの収録対象外です。結果は日本ローイング協会や各大会の公式サイトで確認してください。これらを含む年度の一覧は
+          <Link href="/schedule">大会日程</Link>
+          にあります。
         </p>
 
         <h2>出場している団体</h2>

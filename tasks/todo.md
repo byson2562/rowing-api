@@ -933,3 +933,32 @@
 - 選び方に weight(歴代の本数・大会の数)を足し、同じ種類の中で題材の厚いものを先にした(PR3 男子ペアが大会前の週に先頭に来ていた)
 - vitest 52件(x-topics 20件)、lint(既存警告1)、tsc 通過。2026年の各月曜を順に回し、種類がほぼ順に回ること、大会の前後の週にその大会の話題が出ることを確認
 - 残件: X アカウントの作成と Developer 登録、GitHub Secrets(X_API_KEY ほか4つ)の設定、push 後に workflow_dispatch でドライラン、4週ほど job summary を読んでから `X_AUTO_POST=true`。ハッシュタグは `#ローイング` のみ(変えるなら workflow の `--hashtags`)
+
+# 大会日程ページ `/schedule` (2026-11-19)
+
+### 背景
+- 11/7 の SEO 分析で「ローイング 大会日程」「ローイング 大会 2026」「ローイング 国スポ / インターハイ 2026」など日程系クエリの受け皿が無いと分かった。日程は収録 4 大会ぶんが記事の中に点在するだけだった
+- JARA の「2026年度大会日程」は国内 13 大会・国際 7 大会。2027 年度は未発表(見出しだけ)
+
+### Spec / Plan
+- [x] 1. `data/schedule.json` を拡張: `season` / `nextSeasonNote`、`competitions`(収録 4 大会、既存の読み手用にそのまま)に `area` `course` `alias` を追加、`otherDomestic`(9 大会)と `international`(7 大会)を追加。JARA のページの HTML を取得して名称・日付・会場を 1 行ずつ突き合わせた
+- [x] 2. `lib/schedule.ts`: `buildSeasonRows`(開始日 → 終了日 → 渡した順、category のある行にだけ結果ページ)、`listDomesticSchedule` / `listInternationalSchedule` / `seasonInfo`。vitest 6 件追加
+- [x] 3. `app/schedule/page.tsx`: 国内大会(日程 / 大会 / 会場 / 関連ページ)と国際大会(日程 / 大会 / 開催地)の表。収録している大会は「大会結果 · 大会ガイド」、それ以外は主催者の「公式ページ」
+- [x] 4. OG(`FIXED_OG.schedule`)、サイトマップ、フッター、入門記事と `/results` からのリンク、design-rules §6 に規定を追記
+- [x] 5. tsc / lint / vitest / build、dev で desktop 1280 / mobile 375 を確認、コミット。push はユーザー指示待ち
+
+### 判断
+- `competitions` に未収録の大会を混ぜない。ホームの帯(`pickFeaturedCompetition`)が「結果を収録中」のまま止まり、X の話題(`lib/x-topics.ts`)も読んでいるため。一覧用は別の配列にした
+- オックスフォード盾とジャパンオープンはインカレと併催で、当サイトでは同じ大会ページに結果がある。`otherDomestic` の行に `category: 全日本大学選手権` を持たせ、同じ結果ページへ送る
+- 「開催中」「終了」「あと N 日」は出さない。静的ビルドで、オフシーズンは再ビルドが空くとラベルが古くなる。行の違いは「収録済みか」というデータの事実だけ
+- ヘッダーのナビは増やさず、フッターと文中リンクにした。ホームも触らない(入口 4 つを保つ)
+- 社会人とインカレの `url` を、年度トップから各大会のページ(`2026society.html` / `2026intercollege.html`)に変えた。ホームの帯がガイドの無い大会で使うリンク先がより具体的になる
+- インターハイは JARA のページにリンクが無いので「–」のまま(主催者ページを推測で足さない)
+
+### Review
+- `/schedule` を新設。title は「ローイング（ボート）大会日程 2026年度 | 全日本・インカレ・インターハイ・国スポの開催日と会場」。通称(インカレ・インターハイ・国スポ・全中・高校選抜)と開催地は 13px の補足で添えた
+- スマホで直したもの: `static-table` は狭い幅で td が flex になり、セルの中身が複数の要素だと左右へ離れる(コース名と開催地、「大会結果」と「大会ガイド」が分かれた)。値を 1 つの span にまとめた。補足は `whitespace-nowrap` で途中で折り返さない
+- デザインの自己点検(§9 の 1〜12): 該当なし。新しい色・箱・ボタンは足していない。th 12px / td 14px / 補足 13px `rgb(111,111,111)` を computed style で確認
+- 検証: vitest 52 件、lint(既存警告 1)、tsc、`npm run build`(`out/schedule.html`、サイトマップ 1 件、OG 2,008→2,009 枚)。dev で内部リンク 6 本が 200、公式ページ 9 本と高校選抜の外部リンクが 200、結果ページ 4 本は本番で 200。横はみ出しなし(375px で表 335px)
+- ビルドの注意: 1 回目の `next build` が「Next.js に既知の脆弱性がある」という警告で止まった(再実行で通過)。`npm audit` で確認すると next 16.4.2 に moderate 2 件(GHSA-mfr8-8qww-v76h、GHSA-vc7v-qv4w-wrv8、修正は 16.4.6)。どちらもサーバー側の `use cache` の話で、静的エクスポートのこのサイトでは実行されないが、別件で上げる
+- 残件: push。JARA が 2027 年度の日程を出したら `schedule.json` の `season` / `nextSeasonNote` と 3 つの配列を入れ替える(JARA は年度替わりに `/race/current/` の各大会ページを `/race/<年>/` へ移すので、入れ替え前は公式ページのリンクが切れる)。効果は GSC で「ローイング 大会日程」「ローイング 大会 2027」の表示を見る

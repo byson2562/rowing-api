@@ -1,7 +1,9 @@
 {
-  "_comment": "当サイトが収録対象にしている全日本級大会の年度日程。日本ローイング協会の大会日程ページ(https://www.jara.or.jp/race/current/)から手で転記する。category は lib/results-data.ts の COMPETITION_CATEGORY_RULES の label と一致させる(収録済みかの判定に使う)。",
+  "_comment": "年度の大会日程。日本ローイング協会の大会日程ページ(https://www.jara.or.jp/race/current/)から手で転記する。competitions は当サイトが結果を収録している全日本級の大会で、ホームの「次の大会」帯と記事の日程表が読む。category は lib/results-data.ts の COMPETITION_CATEGORY_RULES の label と一致させる(収録済みかの判定に使う)。otherDomestic と international は /schedule の一覧にだけ出す。otherDomestic で category を持つ行は、収録している大会と併催で同じ大会ページに結果がある。年度が替わったら season・nextSeasonNote と3つの配列をまとめて入れ替える(JARA は年度が替わると /race/current/ の各大会ページを /race/<年>/ へ移すので、url も入れ替えになる)。",
   "source": "https://www.jara.or.jp/race/current/",
-  "updatedAt": "2026-10-21",
+  "updatedAt": "2026-11-19",
+  "season": 2026,
+  "nextSeasonNote": "2027年度の日程は、日本ローイング協会の発表後に掲載します。",
   "competitions": [
     {
       "name": "第76回全日本社会人ローイング選手権大会",
@@ -9,7 +11,9 @@
       "start": "2026-05-09",
       "end": "2026-05-10",
       "venue": "戸田",
-      "url": "https://www.jara.or.jp/race/current/"
+      "area": "埼玉県戸田市",
+      "course": "サンクジャパン戸田公園「漕艇場」",
+      "url": "https://www.jara.or.jp/race/current/2026society.html"
     },
     {
       "name": "第104回全日本ローイング選手権大会",
@@ -17,16 +21,21 @@
       "start": "2026-06-04",
       "end": "2026-06-07",
       "venue": "海の森",
+      "area": "東京都江東区",
+      "course": "海の森水上競技場",
       "url": "https://www.jara.or.jp/race/current/2026alljapan.html",
       "guide": "all-japan-championship-guide"
     },
     {
       "name": "第53回全日本大学ローイング選手権大会",
+      "alias": "インカレ",
       "category": "全日本大学選手権",
       "start": "2026-08-26",
       "end": "2026-08-30",
       "venue": "戸田",
-      "url": "https://www.jara.or.jp/race/current/",
+      "area": "埼玉県戸田市",
+      "course": "サンクジャパン戸田公園「漕艇場」",
+      "url": "https://www.jara.or.jp/race/current/2026intercollege.html",
       "guide": "university-championship-guide"
     },
     {
@@ -35,8 +44,98 @@
       "start": "2026-10-23",
       "end": "2026-10-25",
       "venue": "戸田",
+      "area": "埼玉県戸田市",
+      "course": "サンクジャパン戸田公園「漕艇場」",
       "url": "https://www.jara.or.jp/race/current/2026freshman.html",
       "guide": "freshman-championship-guide"
     }
+  ],
+  "otherDomestic": [
+    {
+      "name": "2026年ローイング日本代表候補選手選考大会(U19の部)",
+      "start": "2026-05-08",
+      "end": "2026-05-10",
+      "area": "埼玉県戸田市",
+      "course": "サンクジャパン戸田公園「漕艇場」",
+      "url": "https://www.jara.or.jp/race/current/2026u19sbs.html"
+    },
+    {
+      "name": "第17回全日本マスターズレガッタ",
+      "start": "2026-05-23",
+      "end": "2026-05-24",
+      "area": "石川県津幡町",
+      "course": "津幡漕艇競技場",
+      "url": "https://www.jara.or.jp/race/current/2026masters.html"
+    },
+    {
+      "name": "第46回全日本中学選手権競漕大会",
+      "alias": "全中",
+      "start": "2026-07-24",
+      "end": "2026-07-26",
+      "area": "福島県喜多方市",
+      "course": "荻野漕艇場",
+      "url": "https://www.jara.or.jp/race/current/2026interjunior.html"
+    },
+    {
+      "name": "第74回全日本高等学校選手権競漕大会",
+      "alias": "インターハイ",
+      "start": "2026-08-10",
+      "end": "2026-08-13",
+      "area": "滋賀県大津市",
+      "course": "関西みらいローイングセンター"
+    },
+    {
+      "name": "第66回オックスフォード盾レガッタ",
+      "category": "全日本大学選手権",
+      "start": "2026-08-26",
+      "end": "2026-08-30",
+      "area": "埼玉県戸田市",
+      "course": "サンクジャパン戸田公園「漕艇場」",
+      "url": "https://www.jara.or.jp/race/current/2026intercollege.html"
+    },
+    {
+      "name": "第3回ジャパンオープンレガッタ",
+      "category": "全日本大学選手権",
+      "start": "2026-08-29",
+      "end": "2026-08-30",
+      "area": "埼玉県戸田市",
+      "course": "サンクジャパン戸田公園「漕艇場」",
+      "url": "https://www.jara.or.jp/race/current/2026intercollege.html"
+    },
+    {
+      "name": "第80回国民スポーツ大会ローイング競技",
+      "alias": "国スポ",
+      "start": "2026-09-10",
+      "end": "2026-09-13",
+      "area": "青森県むつ市",
+      "course": "むつ市大湊特設ローイング場",
+      "url": "https://www.jara.or.jp/race/current/2026kokutai.html"
+    },
+    {
+      "name": "TOKYO2020開催記念レガッタ2026",
+      "start": "2026-11-01",
+      "end": "2026-11-01",
+      "area": "東京都江東区",
+      "course": "海の森水上競技場",
+      "url": "https://www.jara.or.jp/race/current/2026tokyo2020.html"
+    },
+    {
+      "name": "第38回全国高等学校選抜ローイング大会 JOCジュニアオリンピックカップ大会",
+      "alias": "高校選抜",
+      "start": "2026-11-14",
+      "end": "2026-11-15",
+      "area": "静岡県浜松市",
+      "course": "天竜ボート場",
+      "url": "https://rowing-szo.com/senbatsu/38/result.htm"
+    }
+  ],
+  "international": [
+    { "name": "ローイングワールドカップⅠ", "start": "2026-05-29", "end": "2026-05-31", "area": "スペイン・セビリア" },
+    { "name": "ローイングワールドカップⅡ", "start": "2026-06-12", "end": "2026-06-14", "area": "ブルガリア・プロブディブ" },
+    { "name": "ローイングワールドカップⅢ", "start": "2026-06-26", "end": "2026-06-28", "area": "スイス・ルツェルン" },
+    { "name": "U23ローイング世界選手権", "start": "2026-07-22", "end": "2026-07-26", "area": "ドイツ・ディユイスブルグ" },
+    { "name": "U19ローイング世界選手権", "start": "2026-08-06", "end": "2026-08-09", "area": "ブルガリア・プロブディブ" },
+    { "name": "世界ローイング選手権", "start": "2026-08-23", "end": "2026-08-30", "area": "オランダ・アムステルダム" },
+    { "name": "アジア競技大会", "start": "2026-09-20", "end": "2026-09-25", "area": "日本・長良川国際レガッタコース" }
   ]
 }
