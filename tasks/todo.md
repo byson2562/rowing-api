@@ -988,3 +988,31 @@
 - 検証: tsc、lint(既存の警告 1 件のみ)、vitest 52 件、`npm run build` は 1 回目で完走(警告なし)。`out/` は 14,274 ファイルのまま(`_next/` 以外のパスは完全一致、`_next/` は 160 件のまま)、OG は 2,009 枚のまま。`npm ci --dry-run` で lock の整合も確認
 - ブラウザ(`out/` を serve): `/`、`/search?year=2025`、`/results/2026`、`/schedule`、`/articles/what-is-rowing`、`/athletes` の title・h1・本文が出て、コンソールエラーなし。`/search?year=2025` でグラフを開き、棒グラフ 2 つ(棒 16 本)が描けることを確認(lodash の更新の影響なし)
 - 残件: push。開発用の依存の audit は 20 件(critical 2・high 4・moderate 14)が残る。範囲内で直るもの: brace-expansion・picomatch・minimatch(typescript-eslint 経由)、undici(wrangler → miniflare 経由)。major が要るもの: vitest 2 → 5(tinypool・vite・esbuild・@vitest/mocker・vite-node)、satori(fflate)。どれもテスト・lint・OG 生成・デプロイの道具で、配信する `out/` には入らない
+
+# 開発用依存の npm audit 20 件の整理 (2026-11-19)
+
+### 背景
+- 95f9c32 で本番依存の audit は 0 件になった。開発用の依存に 20 件(critical 2・high 4・moderate 14)が残っている。どれもテスト・lint・OG 生成・デプロイの道具で、配信する `out/` には入らない
+
+### Plan
+- [x] 1. `npm audit` を取り直して現状を確かめる
+- [x] 2. 親が許す範囲に修正版があるもの(brace-expansion・picomatch・minimatch・undici)を `npm update` で直す
+- [x] 3. vitest 2 → 5 を調べて判断する(移行ガイド、`vitest.config.ts`、テスト 4 ファイル・52 件)
+- [x] 4. satori(fflate)を調べて判断する。audit の示す 0.32.0 への付け替えには従わない
+- [x] 5. tsc / lint / vitest / build / `cf:check` / `npm ci --dry-run`
+- [x] 6. コミット。push はユーザー指示待ち
+
+### 判断
+- 範囲内の更新(lock だけ): brace-expansion 1.1.12 → 1.1.22、picomatch 4.0.3 → 4.0.7、typescript-eslint 一式 8.72.0 → 8.73.0(minimatch 10.2.6 → 11.0.9 が付いてくる)、wrangler 4.151.3 → 4.165.0(miniflare と undici 7.29.1 → 7.30.1)。undici は miniflare が版を固定しているので、wrangler を上げる以外に直す道が無い。`package.json` の `^4.151.3` はそのまま
+- vitest は `^2.1.9` → `^5.1.1` に上げた(tinypool・vite・esbuild・@vitest/mocker・vite-node の 6 件が消える)。テストは `describe` / `it` / `expect` しか使っておらず、移行ガイドの破壊的変更(`clearMocks` の既定、await の無い非同期アサーション、`vi.mock` の位置など)に当たる箇所が無い
+  - vitest 5 は vite を peer で要求し、vite 8 が `@types/node` の `>=22.12.0` を求める。固定していた `@types/node` を 22.10.2 → 22.20.5 に上げた(CI も手元も Node 22)
+  - 2 系が入ったままだと npm が peer の衝突で止まるので、`npm uninstall vitest` → `npm install -D vitest@^5.1.1` の順で入れた
+  - `vitest.config.ts` を `vitest.config.mts` に改名した。vite 8 が「CommonJS として読むファイルに ESM の構文がある」と警告を出すため。`tsconfig.json` の `exclude` も合わせた
+- satori は最新の 0.63.2 が fflate を 0.7.3 に固定していて、上げ先が無い。`package.json` の `overrides` で fflate を修正版の 0.7.5 に寄せた。勧告(GHSA-px8p-9vwx-vf98)は `unzipSync` が壊れた ZIP64 で止まらなくなる件で、satori と opentype.js が呼ぶのは WOFF を展開する `inflateSync` だけ、入力も手元の @fontsource のフォントなので実害は元から無い。それでも寄せたのは、audit を 0 件にしておくと次の勧告に気づきやすいから。satori が固定を外したら `overrides` を消す
+
+### Review
+- `npm audit` は 20 件 → 0 件(`--omit=dev` も 0 件のまま)
+- 変更は `package.json`(vitest・`@types/node`・`overrides` の 3 か所)、`package-lock.json`、`vitest.config.mts`(改名のみ)、`tsconfig.json`(`exclude` の 1 行)。lock のパッケージ数は 679 → 674(追加 71・削除 76・版の変更 40)。追加は wrangler 4.165.0 と vite 8 が抱える依存(cloudflare の SDK、rolldown ほか)、削除は vitest 2 系の一式(rollup・esbuild 0.21・tinypool ほか)
+- 検証: tsc、lint(既存の警告 1 件のみ)、vitest 5.1.1 で 52 件、`npm run build` は 1 回で完走(警告なし)、`npm run cf:check`(wrangler 4.165.0 の dry-run、`out/` を読んで終了)、`npm ci --dry-run`
+- 出力: `out/` は 14,274 ファイル(`_next/` 以外のパスは完全一致)、OG は 2,009 枚で、sha256 が更新前と全件一致(fflate の差し替えで画像は変わらない)。`out/` を serve して `/`、`/schedule`、`/search?year=2025` の表示を確認
+- 残件: push(本番デプロイで wrangler 4.165.0 が初めて実際の `wrangler deploy` を回す。dry-run は通っているが、デプロイの結果は Actions で見る)
