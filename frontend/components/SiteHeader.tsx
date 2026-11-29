@@ -26,7 +26,7 @@ function isCurrent(pathname: string, href: string): boolean {
 
 // 14px の墨。現在地は下線(2px、文字から少し離す)で示す
 const navLinkBase =
-  "inline-flex min-h-10 items-center border-b-2 text-[14px] font-medium leading-[1.4] text-rn-text no-underline " +
+  "inline-flex min-h-10 items-center whitespace-nowrap border-b-2 text-[14px] font-medium leading-[1.4] text-rn-text no-underline " +
   "hover:border-rn-border-strong hover:no-underline";
 const navLinkIdle = `${navLinkBase} border-transparent`;
 const navLinkCurrent = `${navLinkBase} border-rn-border-strong`;
@@ -40,11 +40,14 @@ export default function SiteHeader() {
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-5 py-3 md:px-10 md:py-0">
         <Link
           href="/"
-          className="flex items-baseline gap-3 text-[18px] font-bold leading-[1.4] tracking-[0.04em] text-rn-text no-underline hover:no-underline md:py-4"
+          className="flex shrink-0 items-baseline gap-3 whitespace-nowrap text-[18px] font-bold leading-[1.4] tracking-[0.04em] text-rn-text no-underline hover:no-underline md:py-4"
           onClick={() => setOpen(false)}
         >
           レガッタナビ
-          <span className="hidden text-[12px] font-normal leading-[1.4] tracking-normal text-rn-meta sm:inline">{TAGLINE}</span>
+          {/* 768〜1023px は横並びのナビと並べると幅が足りないので、タグラインを出さない */}
+          <span className="hidden text-[12px] font-normal leading-[1.4] tracking-normal text-rn-meta sm:inline md:hidden lg:inline">
+            {TAGLINE}
+          </span>
         </Link>
 
         {/* デスクトップ: 1段の横並びナビ。現在地に下線 */}

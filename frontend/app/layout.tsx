@@ -132,7 +132,7 @@ export default function RootLayout({
             </div>
           )}
           <div className="mx-auto flex max-w-[1200px] flex-col items-start gap-3 px-5 py-5 md:flex-row md:items-center md:justify-between md:gap-6 md:px-10 md:py-6">
-            <p className="m-0 text-[13px] text-rn-meta [font-variant-numeric:tabular-nums]">
+            <p className="m-0 shrink-0 whitespace-nowrap text-[13px] text-rn-meta [font-variant-numeric:tabular-nums]">
               © {new Date().getFullYear()} レガッタナビ
             </p>
             <nav

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import LegacySearchRedirect from "../components/home/legacy-search-redirect";
 import { articles } from "../lib/articles";
+import { splitCompetitionName } from "../lib/results-core";
 import {
   allResults,
   availableYears,
@@ -50,18 +51,28 @@ const nextLabel = "shrink-0 font-bold text-rn-text";
 const nextName = "font-medium text-rn-text";
 const nextMeta = "text-rn-meta [font-variant-numeric:tabular-nums]";
 const nextLink = "text-rn-text underline hover:no-underline";
-// データの入口。PC 4列・タブレット 2列・スマホ 1列。各項目は下罫線で区切る
-const dataIndex =
-  "m-0 grid list-none grid-cols-1 gap-x-10 border-t border-rn-border-strong p-0 sm:grid-cols-2 lg:grid-cols-4";
+// データの入口。PC 4列・タブレット 2列・スマホ 1列。
+// 入口と下の一覧は同じ4分割の格子に載せる(一覧は2列で、右の列の左端が入口の3つ目とそろう)。
+// 列の間は gap でなく各項目の右余白(40px)で取り、入口の下罫線を1本につなぐ
+const dataIndex = "m-0 grid list-none grid-cols-1 border-t border-rn-border-strong p-0 sm:grid-cols-2 lg:grid-cols-4";
 const dataItem = "border-b border-rn-border";
-const dataLink = "flex min-h-10 flex-col gap-1 py-4 text-rn-text no-underline hover:underline";
+const dataLink = "flex min-h-10 flex-col gap-1 py-4 pr-10 text-rn-text no-underline hover:underline";
 const dataName = "text-[18px] font-bold leading-[1.5]";
 const dataMeta = "text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
-const listColumns = "mt-14 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-10 gap-y-10";
-const listHeading = "m-0 mb-1 text-[18px] font-bold leading-[1.5] text-rn-text";
+// 一覧は PC 2列・それ以下 1列。左の列だけ右余白を取り、右の列は版面の右端まで罫線を引く
+const listColumns = "mt-14 grid grid-cols-1 gap-y-10 lg:grid-cols-2";
+const listColumnLeft = "lg:pr-10";
+// 見出しの行。右端に一覧へのリンクを置く(行として並べると項目の1つに見えるため)
+const listHead = "flex items-baseline justify-between gap-4";
+const listHeading = "m-0 text-[18px] font-bold leading-[1.5] text-rn-text";
+const listMore = `${textLink} inline-flex min-h-10 shrink-0 items-center text-[13px] leading-[1.6]`;
 const list = "m-0 list-none p-0";
-const listItem = "flex items-baseline justify-between gap-4 border-b border-rn-border py-3.5";
+// PC・タブレットは題名の右に日付や件数。スマホは題名が折り返して右の値とぶつかるので、題名の下に積む(入口と同じ形)
+const listItem =
+  "flex items-baseline justify-between gap-4 border-b border-rn-border py-3.5 max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-0.5";
 const listLink = "text-[15px] leading-[1.6] text-rn-text no-underline hover:underline";
+// 併催の大会名に添える「ほか◯大会」
+const listNote = "ml-2 whitespace-nowrap text-[13px] text-rn-meta [font-variant-numeric:tabular-nums]";
 const listMeta = "shrink-0 text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 
 function formatDate(iso: string): string {
@@ -74,8 +85,8 @@ function articleHeadline(title: string): string {
   return title.split("|")[0].trim();
 }
 
-// 最近収録した大会(新しい順に3件)と、その収録件数
-async function buildRecentCompetitions(limit = 3) {
+// 最近収録した大会(新しい順に4件)と、その収録件数。件数は「新しい記事」の本数とそろえる
+async function buildRecentCompetitions(limit = 4) {
   const items: { year: number; competition: string; count: number }[] = [];
   for (const year of availableYears()) {
     const rows = await getFilteredResults({ year: String(year) });
@@ -158,7 +169,8 @@ export default async function HomePage() {
 
       <h1 className={pageTitle}>ローイング（ボート）の大会結果と記録のデータベース</h1>
       <p className={datasetMeta}>
-        {summary.minYear}〜{summary.maxYear}年 · {competitionCount}大会 · {summary.totalCount.toLocaleString()}件のFinal A・B ·{" "}
+        {/* 年の範囲と大会数は、すぐ下の「大会結果」の入口に出している */}
+        {summary.totalCount.toLocaleString()}件のFinal A・Bを収録 ·{" "}
         <Link href="/about" className={`${textLink} whitespace-nowrap`}>
           収録データについて
         </Link>
@@ -208,24 +220,43 @@ export default async function HomePage() {
       ) : null}
 
       <div className={listColumns}>
-        <section>
-          <h2 className={listHeading}>最近収録した大会</h2>
+        <section className={listColumnLeft}>
+          <div className={listHead}>
+            <h2 className={listHeading}>最近収録した大会</h2>
+            <Link href="/results" className={listMore} aria-label="大会結果の一覧">
+              一覧
+            </Link>
+          </div>
           <ul className={list}>
-            {recent.map(({ year, competition, count }) => (
-              <li key={`${year}-${competition}`} className={listItem}>
-                <Link href={`/results/${year}/${encodeURIComponent(competition)}`} className={listLink}>
-                  {competition}
-                </Link>
-                <span className={listMeta}>
-                  {year} · {count}件
-                </span>
-              </li>
-            ))}
+            {recent.map(({ year, competition, count }) => {
+              // 併催の大会名は長いので、先頭の大会名に「ほか◯大会」を添える(正式名は title に残す)
+              const { main, coHosted } = splitCompetitionName(competition);
+              return (
+                <li key={`${year}-${competition}`} className={listItem}>
+                  <Link
+                    href={`/results/${year}/${encodeURIComponent(competition)}`}
+                    className={listLink}
+                    title={coHosted.length > 0 ? competition : undefined}
+                  >
+                    {main}
+                    {coHosted.length > 0 ? <span className={listNote}>ほか{coHosted.length}大会</span> : null}
+                  </Link>
+                  <span className={listMeta}>
+                    {year} · {count}件
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </section>
         {latestArticles.length > 0 ? (
           <section>
-            <h2 className={listHeading}>新しい記事</h2>
+            <div className={listHead}>
+              <h2 className={listHeading}>新しい記事</h2>
+              <Link href="/articles" className={listMore} aria-label="記事の一覧">
+                一覧
+              </Link>
+            </div>
             <ul className={list}>
               {latestArticles.map((article) => (
                 <li key={article.slug} className={listItem}>
@@ -239,25 +270,9 @@ export default async function HomePage() {
                   </span>
                 </li>
               ))}
-              <li className={listItem}>
-                <Link href="/articles" className={listLink}>
-                  記事の一覧
-                </Link>
-              </li>
             </ul>
           </section>
         ) : null}
-        <section>
-          {/* サイトを初めて訪れた人向け。競技の入門記事ではなくサイトの説明に送る */}
-          <h2 className={listHeading}>はじめての人へ</h2>
-          <ul className={list}>
-            <li className={listItem}>
-              <Link href="/about" className={listLink}>
-                レガッタナビとは<span className="text-rn-muted">　収録しているデータと使い方</span>
-              </Link>
-            </li>
-          </ul>
-        </section>
       </div>
     </main>
   );
