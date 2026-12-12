@@ -329,14 +329,17 @@ class JaraResultsUpdater
 
   def split_crew_and_organization(value)
     text = normalize_space(value)
-    matched = text.match(/\A(?<crew>.+?)\((?<organization>.+)\)\z/)
+    # 社会人選手権のシングルスカルは「選手名（団体名Ａ）」と全角のかっこで書かれる(2026年)
+    matched = text.match(/\A(?<crew>.+?)[(（](?<organization>.+)[)）]\z/)
     return [matched[:crew].strip, matched[:organization].strip] if matched
 
     [text, text]
   end
 
   def normalize_organization(value)
-    collapsed = value.strip.sub(/(?<=[一-龯ぁ-んァ-ヶー々〆〤0-9０-９])[[:space:]]*[A-ZＡ-Ｚ]\z/, "")
+    # 「ＮＴＴ東日本Ａ」のような全角英数字を半角にそろえてから、末尾のクルー記号(A/B…)を落とす
+    halfwidth = value.strip.tr("Ａ-Ｚａ-ｚ０-９", "A-Za-z0-9")
+    collapsed = halfwidth.sub(/(?<=[一-龯ぁ-んァ-ヶー々〆〤0-9０-９])[[:space:]]*[A-ZＡ-Ｚ]\z/, "")
     ORGANIZATION_NORMALIZATION.fetch(collapsed, collapsed)
   end
 

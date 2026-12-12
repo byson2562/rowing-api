@@ -93,6 +93,23 @@ class JaraResultsUpdaterTest < Minitest::Test
     assert_nil instance.send(:extract_final_group, "組別: 予選A組")
   end
 
+  def test_splits_crew_and_organization_in_fullwidth_parentheses
+    instance = updater(2027)
+    assert_equal ["川村 海", "関西電力Ｂ"], instance.send(:split_crew_and_organization, "川村 海（関西電力Ｂ）")
+    assert_equal ["西 知希", "NTT東日本"], instance.send(:split_crew_and_organization, "西 知希(NTT東日本)")
+    assert_equal ["明治安田", "明治安田"], instance.send(:split_crew_and_organization, "明治安田")
+  end
+
+  def test_normalizes_fullwidth_organization_names_and_crew_letters
+    instance = updater(2027)
+    assert_equal "関西電力", instance.send(:normalize_organization, "関西電力Ｂ")
+    assert_equal "NTT東日本", instance.send(:normalize_organization, "ＮＴＴ東日本Ａ")
+    assert_equal "NTT東日本", instance.send(:normalize_organization, "ＮＴＴ東日本")
+    assert_equal "富士フイルムBI秋田", instance.send(:normalize_organization, "富士フイルムＢI秋田")
+    assert_equal "勘八峡・昇龍RC", instance.send(:normalize_organization, "勘八峡・昇龍ＲＣ")
+    assert_equal "慶應義塾大学", instance.send(:normalize_organization, "慶応義塾大学")
+  end
+
   def test_does_not_create_empty_year_before_results_are_published
     result = updater(2028).run!
 
