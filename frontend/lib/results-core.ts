@@ -15,7 +15,20 @@ export type ResultRecord = {
   rank: number;
   time_seconds: number;
   time_display: string;
+  /** レースの距離(m)。JARA の大会(data/results)は持たず 2000。インターハイ(data/interhigh)は 1000 */
+  distance_m?: number;
 };
+
+/** 全日本級の大会の距離。歴代記録・ベストタイムなど、タイムを比べる集計はこの距離の行だけで行う */
+export const STANDARD_DISTANCE_M = 2000;
+
+export function raceDistance(row: Pick<ResultRecord, "distance_m">): number {
+  return row.distance_m ?? STANDARD_DISTANCE_M;
+}
+
+export function isStandardDistance(row: Pick<ResultRecord, "distance_m">): boolean {
+  return raceDistance(row) === STANDARD_DISTANCE_M;
+}
 
 export type QueryFilters = {
   q?: string;

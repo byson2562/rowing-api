@@ -14,6 +14,7 @@ import {
   filtersKey,
   isAthleteRecord,
   isRecordEvent,
+  isStandardDistance,
   normalizeRecord,
   organizationSlug,
   uniqueSorted,
@@ -22,6 +23,7 @@ import {
   type ResultRecord,
   type StatPoint
 } from "./results-core";
+import { importInterhighYear, interhighYears } from "./interhigh-loader";
 
 /** 大会名から収録カテゴリ(COMPETITION_CATEGORY_RULES の label)を引く。該当なしは null(lib/schedule.ts が使う) */
 export { competitionCategoryFor as competitionCategoryOf } from "./results-core";
@@ -37,11 +39,20 @@ export type DatasetSummary = {
   competitionCategoryCount: number;
 };
 
+/**
+ * allResults の読み方。既定は 2000m の行だけを返す。インターハイ(1000m)を見せるページだけが
+ * `{ includeShortCourse: true }` を渡す。種目名だけで最速を探す集計(記事・歴代記録・ベストタイム)に
+ * 距離の違う行が黙って混ざらないよう、含めるほうを明示の選択にしている(docs/interhigh-spec.md)
+ */
+export type LoadOptions = { includeShortCourse?: boolean };
+
 const RESULTS_INDEX = resultsIndex as ResultsIndex;
-const AVAILABLE_YEARS = RESULTS_INDEX.years;
+// JARA の大会(data/results)とインターハイ(data/interhigh)の年を合わせたもの
+const AVAILABLE_YEARS = Array.from(new Set([...RESULTS_INDEX.years, ...interhighYears()])).sort((a, b) => a - b);
 const YEAR_SET = new Set(AVAILABLE_YEARS);
 const yearCache = new Map<number, Promise<ResultRecord[]>>();
 let allResultsCache: Promise<ResultRecord[]> | null = null;
+let standardResultsCache: Promise<ResultRecord[]> | null = null;
 const QUERY_CACHE_TTL_MS = 30_000;
 const QUERY_CACHE_MAX = 200;
 const filteredResultsCache = new Map<string, CacheEntry<ResultRecord[]>>();
@@ -57,6 +68,7 @@ export function getDatasetSummary(): DatasetSummary {
   const minYear = years.length > 0 ? Math.min(...years) : null;
   const maxYear = years.length > 0 ? Math.max(...years) : null;
   return {
+    // 2000m(JARA の大会)の件数。インターハイを数に入れるかは画面を変える段階(仕様 §4)で決める
     totalCount: RESULTS_INDEX.total_count ?? 0,
     minYear,
     maxYear,
@@ -135,24 +147,36 @@ async function importYear(year: number): Promise<ResultRecord[]> {
   }
 }
 
+// 1年分は JARA の大会 + インターハイ(距離を問わずすべて)。距離の絞り込みは allResults で行う
 function loadYearResults(year: number): Promise<ResultRecord[]> {
   const cached = yearCache.get(year);
   if (cached) return cached;
-  const loading = importYear(year).then((rows) => rows.map(normalizeRecord));
+  const loading = Promise.all([importYear(year), importInterhighYear(year)]).then((chunks) =>
+    chunks.flat().map(normalizeRecord)
+  );
   yearCache.set(year, loading);
   return loading;
 }
 
-export async function allResults(filters?: QueryFilters): Promise<ResultRecord[]> {
+function loadAllYears(): Promise<ResultRecord[]> {
+  if (!allResultsCache) {
+    allResultsCache = Promise.all(AVAILABLE_YEARS.map((y) => loadYearResults(y))).then((chunks) => chunks.flat());
+  }
+  return allResultsCache;
+}
+
+export async function allResults(filters?: QueryFilters, options: LoadOptions = {}): Promise<ResultRecord[]> {
   const year = parseYear(filters?.year);
   if (year) {
-    return loadYearResults(year);
+    const rows = await loadYearResults(year);
+    return options.includeShortCourse ? rows : rows.filter(isStandardDistance);
   }
-
-  if (allResultsCache) return allResultsCache;
-
-  allResultsCache = Promise.all(AVAILABLE_YEARS.map((y) => loadYearResults(y))).then((chunks) => chunks.flat());
-  return allResultsCache;
+  if (options.includeShortCourse) return loadAllYears();
+  // ビルド中は何千回も呼ばれるので、全年の 2000m の一覧は1つを使い回す
+  if (!standardResultsCache) {
+    standardResultsCache = loadAllYears().then((rows) => rows.filter(isStandardDistance));
+  }
+  return standardResultsCache;
 }
 
 export async function getFilteredResults(filters: QueryFilters): Promise<ResultRecord[]> {
