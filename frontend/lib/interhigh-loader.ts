@@ -27,6 +27,10 @@ export function interhighTotalCount(): number {
 // 年を足したら case も足す(lib/interhigh-loader.test.ts が index.json と突き合わせる)
 export async function importInterhighYear(year: number): Promise<ResultRecord[]> {
   switch (year) {
+    case 2025:
+      return (await import("../data/interhigh/2025.json")).default as ResultRecord[];
+    case 2026:
+      return (await import("../data/interhigh/2026.json")).default as ResultRecord[];
     default:
       return [];
   }

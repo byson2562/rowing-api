@@ -57,6 +57,20 @@ describe("インターハイのデータ(data/interhigh)", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  // 選手は氏名だけで1ページにまとめる。同じ年の同じ大会に同じ氏名が別の団体から出ていたら別人の疑いがあるので止める
+  // (別人と分かったら docs/interhigh-spec.md §2-5 のとおり分ける)
+  it("同じ年・同じ大会に、同じ氏名の選手が別の団体から出ていない", () => {
+    const affiliations = new Map<string, Set<string>>();
+    [...jaraRows, ...interhighRows]
+      .filter((row) => row.event_name.includes("シングルスカル") && row.crew_name !== row.organization)
+      .forEach((row) => {
+        const key = `${row.year}|${row.competition_name}|${row.crew_name}`;
+        affiliations.set(key, (affiliations.get(key) ?? new Set()).add(row.organization));
+      });
+    const conflicts = [...affiliations].filter(([, orgs]) => orgs.size > 1).map(([key, orgs]) => `${key}: ${[...orgs].join(" / ")}`);
+    expect(conflicts).toEqual([]);
+  });
+
   it("同じ結果(年・大会・種目・組・クルー・団体・順位)が重複していない", () => {
     const keys = interhighRows.map((row) =>
       [row.year, row.competition_name, row.event_name, row.final_group, row.crew_name, row.organization, row.rank].join("|")
