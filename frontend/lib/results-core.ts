@@ -2,7 +2,11 @@
 //
 // サーバー(ビルド時の静的生成)とブラウザ(検索ページ)の両方から使うため、
 // JSON データの読み込みやキャッシュは持たない(それらは results-data.ts)。
-// ここに Node 専用 API や巨大データの import を足さないこと。
+// ここに Node 専用 API や巨大データの import を足さないこと(団体の台帳は数百件で小さいので読む)。
+
+import { isStudentOrganization } from "./organizations";
+
+export { isStudentOrganization };
 
 export type ResultRecord = {
   id: number;
@@ -77,38 +81,6 @@ export const COMPETITION_CATEGORY_RULES = [
   { label: "全日本社会人選手権", keywords: ["全日本社会人選手権", "全日本社会人ローイング"] },
 ] as const;
 
-const STUDENT_KEYWORDS = [
-  "大学",
-  "短期大学",
-  "大学校",
-  "高専",
-  "高校",
-  "高等学校",
-  "中学",
-  "中等",
-  "学園",
-  "学院",
-  "専門学校",
-];
-
-const STUDENT_MIXED_ABBREV_KEYWORDS = [
-  "一橋大",
-  "東京大",
-  "大阪大",
-  "神戸大",
-  "北大",
-  "名大",
-  "名工",
-  "南山",
-  "筑波",
-  "青学",
-  "海洋",
-  "東北",
-  "新潟",
-  "山形",
-  "国茶",
-  "大阪神戸",
-];
 
 export const QUERY_FILTER_KEYS: (keyof QueryFilters)[] = [
   "q",
@@ -207,14 +179,6 @@ export function competitionCategoryFor(name: string): string | null {
     }
   }
   return null;
-}
-
-export function isStudentOrganization(organization: string): boolean {
-  if (STUDENT_KEYWORDS.some((keyword) => organization.includes(keyword))) return true;
-  if (organization.includes("混成")) {
-    return STUDENT_MIXED_ABBREV_KEYWORDS.some((keyword) => organization.includes(keyword));
-  }
-  return false;
 }
 
 function matchesAffiliationType(organization: string, affiliationType?: string): boolean {

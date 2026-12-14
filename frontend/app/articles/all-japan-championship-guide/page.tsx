@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { allResults, isStudentOrganization, organizationSlug, type ResultRecord } from "../../../lib/results-data";
+import { allResults, organizationSlug, type ResultRecord } from "../../../lib/results-data";
+import { organizationType } from "../../../lib/organizations";
 import { articles, getArticle } from "../../../lib/articles";
 import { siteUrl } from "../../../lib/site-url";
 import { ogImages } from "../../../lib/og-image";
@@ -109,9 +110,9 @@ const eventIndex = (name: string) => {
 
 // 軽量級・パラ種目は「軽量級男子…」「PR1 男子…」なので、先頭ではなく含むかで男女を分ける
 type Gender = "男子" | "女子";
-// isStudentOrganization は高校・中学も学生側に入れるので、大学と高校を分けるための判定
-const isHighSchool = (organization: string) => /高校|高等学校|高$|学園|中学|中等/.test(organization);
-const isUniversity = (organization: string) => isStudentOrganization(organization) && !isHighSchool(organization);
+// 大学と高校は団体の台帳(data/organizations.json)の種類で分ける
+const isHighSchool = (organization: string) => organizationType(organization) === "high_school";
+const isUniversity = (organization: string) => organizationType(organization) === "university";
 const genderOf = (event: string): Gender | null => (event.includes("男子") ? "男子" : event.includes("女子") ? "女子" : null);
 
 function formatDate(iso: string): string {
@@ -270,7 +271,7 @@ export default async function AllJapanChampionshipGuide() {
       gender,
       total: list.length,
       university: list.filter((r) => isUniversity(r.organization)).length,
-      highSchool: list.filter((r) => isStudentOrganization(r.organization) && isHighSchool(r.organization)).length,
+      highSchool: list.filter((r) => isHighSchool(r.organization)).length,
       eventCount: new Set(list.map((r) => r.event_name)).size,
       orgCount: ranking.length,
       top: withTies.length <= 12 ? withTies : ranking.filter((o) => o.count > cutoff),

@@ -3,10 +3,14 @@ import Link from "next/link";
 
 import {
   allResults,
-  isStudentOrganization,
   listOrganizations,
   organizationSlug
 } from "../../lib/results-data";
+import {
+  ORGANIZATION_TYPE_LABELS,
+  organizationType,
+  type OrganizationType
+} from "../../lib/organizations";
 import { siteUrl } from "../../lib/site-url";
 import { ogImageUrl } from "../../lib/og-image";
 import { FIXED_OG } from "../../lib/og-targets";
@@ -50,15 +54,9 @@ export default async function OrganizationsIndexPage() {
     }
   });
 
-  // 混成クルー(名称に「混成」) / 高校(高校・高等学校を含む名称) / 大学(その他の学生団体・高専) /
-  // 社会人・クラブ に分ける。混成は1〜数件の記録しかないものが多く、各区分に混ざると探しにくいので最後にまとめる
-  const isMixed = (name: string) => name.includes("混成");
-  const isHighSchool = (name: string) => /高校|高等学校/.test(name);
-  const mixed = organizations.filter((name) => isMixed(name));
-  const singles = organizations.filter((name) => !isMixed(name));
-  const highSchools = singles.filter((name) => isHighSchool(name));
-  const universities = singles.filter((name) => !isHighSchool(name) && isStudentOrganization(name));
-  const socials = singles.filter((name) => !isHighSchool(name) && !isStudentOrganization(name));
+  // 団体の台帳(data/organizations.json)の種類で分ける。混成は1〜数件の記録しかないものが多く、
+  // 各区分に混ざると探しにくいので最後にまとめる
+  const byType = (type: OrganizationType) => organizations.filter((name) => organizationType(name) === type);
 
   const toEntries = (names: string[]) =>
     names.map((name) => ({
@@ -68,12 +66,16 @@ export default async function OrganizationsIndexPage() {
       gold: goldCount.get(name) ?? 0
     }));
 
-  const groups: OrganizationGroup[] = [
-    { id: "universities", title: "大学", items: toEntries(universities) },
-    { id: "high-schools", title: "高校", items: toEntries(highSchools) },
-    { id: "clubs", title: "社会人・クラブ", items: toEntries(socials) },
-    { id: "mixed", title: "混成クルー", items: toEntries(mixed) }
-  ].filter((group) => group.items.length > 0);
+  const groupOrder: { id: string; type: OrganizationType }[] = [
+    { id: "universities", type: "university" },
+    { id: "high-schools", type: "high_school" },
+    { id: "clubs", type: "company_club" },
+    { id: "prefecture-teams", type: "prefecture_team" },
+    { id: "mixed", type: "mixed" }
+  ];
+  const groups: OrganizationGroup[] = groupOrder
+    .map(({ id, type }) => ({ id, title: ORGANIZATION_TYPE_LABELS[type], items: toEntries(byType(type)) }))
+    .filter((group) => group.items.length > 0);
 
   const jsonLd = {
     "@context": "https://schema.org",
