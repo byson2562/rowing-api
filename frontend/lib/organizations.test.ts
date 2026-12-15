@@ -11,6 +11,7 @@ import {
   ledgerEntries,
   organizationType
 } from "./organizations";
+import { isPrefecture } from "./prefectures";
 import type { ResultRecord } from "./results-core";
 
 const dataRoot = join(__dirname, "..", "data");
@@ -28,6 +29,14 @@ const organizationsInData = new Set([...rowsOf("results"), ...rowsOf("interhigh"
 describe("団体の台帳(data/organizations.json)", () => {
   it("種類はすべて決まった値", () => {
     ledgerEntries().forEach(([, entry]) => expect(Object.keys(ORGANIZATION_TYPE_LABELS)).toContain(entry.type));
+  });
+
+  it("都道府県は正しい名前で、高校にはすべて付いている", () => {
+    ledgerEntries().forEach(([name, entry]) => {
+      if (entry.prefecture !== undefined) expect(isPrefecture(entry.prefecture), name).toBe(true);
+    });
+    const missing = ledgerEntries().filter(([, entry]) => entry.type === "high_school" && !entry.prefecture);
+    expect(missing.map(([name]) => name)).toEqual([]);
   });
 
   // 「台帳の団体がすべてデータにある」は検査しない。デプロイ前にテストが走るので、JARA 側の訂正で

@@ -37,6 +37,8 @@ export function rankBadgeClass(rank: number): string {
 // ---- 一段組ページ(選手・大会)の見出しブロック ----
 export const narrowPage = "mx-auto max-w-[760px]";
 export const eyebrow = "m-0 text-[13px] font-normal leading-[1.6] text-rn-meta";
+// .hero の h1 の上に置く版(団体ページ)
+export const eyebrowHero = "mt-6 mb-2 text-[13px] font-normal leading-[1.6] text-rn-meta";
 export const personName = "mt-3.5 mb-0 text-[40px] font-bold leading-[1.3] tracking-[0.02em] text-rn-text max-[640px]:text-[32px]";
 export const affiliation = "mt-2 mb-0 text-[14px] leading-[1.7] text-rn-muted";
 export const lead = "mt-6 mb-0 text-[17px] leading-[1.95] text-rn-text-body";
@@ -47,7 +49,7 @@ export const statsDl4 = "mt-9 mb-0 grid grid-cols-4 border-t border-rn-border-st
 export const statsItem4 = "py-4 [&:nth-child(n+2)]:border-l [&:nth-child(n+2)]:border-rn-border [&:nth-child(n+2)]:pl-5 max-[640px]:[&:nth-child(3)]:border-l-0 max-[640px]:[&:nth-child(3)]:pl-0 max-[640px]:[&:nth-child(n+3)]:border-t max-[640px]:[&:nth-child(n+3)]:border-rn-border";
 export const statsItem = "py-4 [&+&]:border-l [&+&]:border-rn-border [&+&]:pl-5";
 export const statsKey = "text-[12px] leading-[1.5] text-rn-meta";
-export const statsValue = "mt-1 mb-0 text-[32px] font-bold leading-[1.2] text-rn-text [font-variant-numeric:tabular-nums]";
+export const statsValue = "mx-0 mt-1 mb-0 text-[32px] font-bold leading-[1.2] text-rn-text [font-variant-numeric:tabular-nums]";
 export const statsUnit = "ml-1 text-[14px] font-normal";
 
 // 図(上罫線なし版。統計 dl の直後に置く)

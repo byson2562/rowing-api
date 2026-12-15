@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import {
   availableYears,
   competitionsByRecency,
+  distanceNote,
   getFilteredResults,
   sortForIndex
 } from "../../../lib/results-data";
@@ -60,7 +61,7 @@ export default async function YearResultsPage(props: { params: Promise<Params> }
   if (!isValidYear(params.year)) notFound();
   const year = Number(params.year);
 
-  const rows = sortForIndex(await getFilteredResults({ year: params.year }));
+  const rows = sortForIndex(await getFilteredResults({ year: params.year }, { includeShortCourse: true }));
   const competitions = competitionsByRecency(rows);
   const years = availableYears();
   const yearIndex = years.indexOf(year);
@@ -125,7 +126,10 @@ export default async function YearResultsPage(props: { params: Promise<Params> }
           </h2>
           <div className="static-table-wrap">
             <table className="static-table">
-              <caption className="static-table-caption">種目別の優勝クルー（Final A 1位）</caption>
+              <caption className="static-table-caption">
+                種目別の優勝クルー（Final A 1位）
+                {section.champions[0] ? distanceNote(section.champions[0]) : ""}
+              </caption>
               <thead>
                 <tr>
                   <th>種目</th>

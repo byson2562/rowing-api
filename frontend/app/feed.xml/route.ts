@@ -16,7 +16,7 @@ function escapeXml(value: string): string {
 export async function GET() {
   const items: { title: string; url: string; year: number; count: number }[] = [];
   for (const year of availableYears()) {
-    const rows = await getFilteredResults({ year: String(year) });
+    const rows = await getFilteredResults({ year: String(year) }, { includeShortCourse: true });
     competitionsByRecency(rows).forEach((competition) => {
       items.push({
         title: `${competition}（${year}年）の結果`,

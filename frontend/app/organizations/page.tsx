@@ -8,6 +8,7 @@ import {
 } from "../../lib/results-data";
 import {
   ORGANIZATION_TYPE_LABELS,
+  organizationPrefecture,
   organizationType,
   type OrganizationType
 } from "../../lib/organizations";
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export default async function OrganizationsIndexPage() {
-  const [organizations, rows] = await Promise.all([listOrganizations(), allResults()]);
+  const [organizations, rows] = await Promise.all([listOrganizations(), allResults(undefined, { includeShortCourse: true })]);
 
   const recordCount = new Map<string, number>();
   const goldCount = new Map<string, number>();
@@ -63,7 +64,8 @@ export default async function OrganizationsIndexPage() {
       name,
       slug: organizationSlug(name),
       count: recordCount.get(name) ?? 0,
-      gold: goldCount.get(name) ?? 0
+      gold: goldCount.get(name) ?? 0,
+      prefecture: organizationPrefecture(name) ?? undefined
     }));
 
   const groupOrder: { id: string; type: OrganizationType }[] = [

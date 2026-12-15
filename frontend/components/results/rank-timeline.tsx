@@ -1,4 +1,4 @@
-import type { ResultRecord } from "../../lib/results-data";
+import { compareRaceOrder, type ResultRecord } from "../../lib/results-core";
 import { rankBadgeClass } from "./results-classes";
 
 // Final A の順位の推移を、6行(順位)×レース数の CSS グリッドに円バッジで置く図。
@@ -10,6 +10,7 @@ const MIN_COL_W = 42;
 
 // 大会名を軸ラベル用の短い呼び名にする
 export function competitionShortLabel(name: string): string {
+  if (name.includes("高等学校")) return "インハイ";
   if (name.includes("大学")) return "インカレ";
   if (name.includes("新人")) return "新人";
   if (name.includes("社会人")) return "社会人";
@@ -20,7 +21,7 @@ export function competitionShortLabel(name: string): string {
 export function RankTimeline({ races, label }: { races: ResultRecord[]; label: string }) {
   if (races.length < 2) return null;
 
-  const ordered = [...races].sort((a, b) => a.year - b.year || a.id - b.id);
+  const ordered = [...races].sort(compareRaceOrder);
   const maxRank = Math.max(6, ...ordered.map((race) => race.rank));
   const rowsStyle = { gridTemplateRows: `repeat(${maxRank}, ${ROW_H}px)` };
   const colsStyle = {

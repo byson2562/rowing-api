@@ -43,7 +43,8 @@ const COLUMNS: { label: Category["label"]; heading: string }[] = [
   { label: "全日本大学選手権", heading: "大学選手権（インカレ）" },
   { label: "全日本新人選手権", heading: "新人選手権" },
   { label: "全日本社会人選手権", heading: "社会人選手権" },
-  { label: "全日本軽量級選手権", heading: "軽量級選手権" }
+  { label: "全日本軽量級選手権", heading: "軽量級選手権" },
+  { label: "インターハイ", heading: "インターハイ" }
 ];
 
 function rulesFor(competition: string): Category[] {
@@ -79,7 +80,7 @@ export default async function ResultsIndexPage() {
   const years = availableYears();
   const yearEntries = await Promise.all(
     years.map(async (year) => {
-      const rows = await getFilteredResults({ year: String(year) });
+      const rows = await getFilteredResults({ year: String(year) }, { includeShortCourse: true });
       return {
         year,
         totalCount: rows.length,

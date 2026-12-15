@@ -135,6 +135,8 @@ export const sx = {
   colOrganization: "w-[150px]",
   colRank: "w-[68px] text-center",
   colTime: "w-[110px] whitespace-nowrap text-right [font-variant-numeric:tabular-nums]",
+  // 2000m 以外(インターハイの 1000m)のタイムの下に添える距離
+  timeNote: "block text-[12px] leading-[1.4] text-rn-meta",
   cellClamp: "line-clamp-2 min-h-[calc(1.35em*2)] leading-[1.35]",
   cellEllipsis: "truncate",
   tableEmpty: "px-2.5 py-[18px] text-center text-rn-meta",

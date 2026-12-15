@@ -61,7 +61,7 @@ export default async function AboutPage() {
               <span className={lpH1Line}>データベース。</span>
             </h1>
             <p className="lp-lead">
-              全日本級{summary.competitionCategoryCount}大会・{coverageLabel}の{totalCountLabel}
+              全日本級{summary.competitionCategoryCount}大会とインターハイ・{coverageLabel}の{totalCountLabel}
               レースを収録。最新の大会結果から、条件検索、歴代記録、データ分析記事まで、日本のローイングを数字でたどれます。
             </p>
             <div className="lp-hero-actions">
@@ -101,6 +101,7 @@ export default async function AboutPage() {
                 <li>全日本新人ローイング選手権（全日本新人選手権）</li>
                 <li>全日本軽量級選手権</li>
                 <li>全日本社会人ローイング選手権（全日本社会人選手権）</li>
+                <li>全日本高等学校選手権競漕大会（インターハイ。2025年以降の決勝）</li>
               </ul>
             </dd>
           </div>

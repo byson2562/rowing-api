@@ -1,5 +1,5 @@
 {
-  "_comment": "年度の大会日程。日本ローイング協会の大会日程ページ(https://www.jara.or.jp/race/current/)から手で転記する。competitions は当サイトが結果を収録している全日本級の大会で、ホームの「次の大会」帯と記事の日程表が読む。category は lib/results-data.ts の COMPETITION_CATEGORY_RULES の label と一致させる(収録済みかの判定に使う)。otherDomestic と international は /schedule の一覧にだけ出す。otherDomestic で category を持つ行は、収録している大会と併催で同じ大会ページに結果がある。年度が替わったら season・nextSeasonNote と3つの配列をまとめて入れ替える(JARA は年度が替わると /race/current/ の各大会ページを /race/<年>/ へ移すので、url も入れ替えになる)。",
+  "_comment": "年度の大会日程。日本ローイング協会の大会日程ページ(https://www.jara.or.jp/race/current/)から手で転記する。competitions は当サイトが結果を収録している全日本級の大会で、ホームの「次の大会」帯と記事の日程表が読む。category は lib/results-data.ts の COMPETITION_CATEGORY_RULES の label と一致させる(収録済みかの判定に使う)。otherDomestic と international は /schedule の一覧にだけ出す。otherDomestic で category を持つ行も結果を収録していて、/schedule に大会ページへのリンクが出る(併催の大会と、年1回手で取り込むインターハイ)。年度が替わったら season・nextSeasonNote と3つの配列をまとめて入れ替える(JARA は年度が替わると /race/current/ の各大会ページを /race/<年>/ へ移すので、url も入れ替えになる)。",
   "source": "https://www.jara.or.jp/race/current/",
   "updatedAt": "2026-11-19",
   "season": 2026,
@@ -79,6 +79,7 @@
     {
       "name": "第74回全日本高等学校選手権競漕大会",
       "alias": "インターハイ",
+      "category": "インターハイ",
       "start": "2026-08-10",
       "end": "2026-08-13",
       "area": "滋賀県大津市",

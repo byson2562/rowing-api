@@ -73,12 +73,16 @@ export type FiltersResponse = {
 
 export type Pagination = { page: number; per_page: number; total_count: number; total_pages: number };
 
+/** インターハイの分類名(COMPETITION_CATEGORY_RULES の label)。1000m で、全日本級の5大会とは分けて数える */
+export const INTERHIGH_CATEGORY = "インターハイ";
+
 export const COMPETITION_CATEGORY_RULES = [
   { label: "全日本大学選手権", keywords: ["全日本大学選手権", "全日本大学ローイング"] },
   { label: "全日本選手権", keywords: ["全日本選手権", "全日本ローイング"] },
   { label: "全日本軽量級選手権", keywords: ["全日本軽量級選手権", "全日本軽量級ローイング"] },
   { label: "全日本新人選手権", keywords: ["全日本新人選手権", "全日本新人ローイング"] },
   { label: "全日本社会人選手権", keywords: ["全日本社会人選手権", "全日本社会人ローイング"] },
+  { label: INTERHIGH_CATEGORY, keywords: ["全日本高等学校選手権", "高等学校総合体育大会"] },
 ] as const;
 
 
@@ -181,6 +185,43 @@ export function competitionCategoryFor(name: string): string | null {
   return null;
 }
 
+/** 歴代記録(/records/<種目>)のページがある行か。1000m とパラ・ジャパンオープンの種目には無い */
+export function hasRecordPage(row: ResultRecord): boolean {
+  return isStandardDistance(row) && isRecordEvent(row.event_name);
+}
+
+export function isInterhighCompetition(name: string): boolean {
+  return competitionCategoryFor(name) === INTERHIGH_CATEGORY;
+}
+
+/**
+ * 自己ベスト・団体ベストに使う1件。2000m の行があればその最速、無ければ(1000m だけなら)その最速を返す。
+ * 距離の違うタイムは比べない
+ */
+export function bestResult(rows: ResultRecord[]): ResultRecord | undefined {
+  const standard = rows.filter(isStandardDistance);
+  return [...(standard.length > 0 ? standard : rows)].sort((a, b) => a.time_seconds - b.time_seconds)[0];
+}
+
+/** 1000m のタイムに添える「（1000m）」。2000m は何も付けない(サイトの既定の距離) */
+export function distanceNote(row: Pick<ResultRecord, "distance_m">): string {
+  return isStandardDistance(row) ? "" : `（${raceDistance(row)}m）`;
+}
+
+/**
+ * 1人の選手のレースを古い順に並べる。同じ年の中は取り込み順(id)だが、インターハイ(8月)は id が別の番号帯なので、
+ * 大学選手権・新人選手権より前、それ以外より後に置く
+ */
+export function compareRaceOrder(a: ResultRecord, b: ResultRecord): number {
+  if (a.year !== b.year) return a.year - b.year;
+  const aInterhigh = isInterhighCompetition(a.competition_name);
+  const bInterhigh = isInterhighCompetition(b.competition_name);
+  if (aInterhigh === bInterhigh) return a.id - b.id;
+  const other = competitionCategoryFor((aInterhigh ? b : a).competition_name);
+  const interhighFirst = other === "全日本大学選手権" || other === "全日本新人選手権";
+  return aInterhigh === interhighFirst ? -1 : 1;
+}
+
 function matchesAffiliationType(organization: string, affiliationType?: string): boolean {
   if (!affiliationType) return true;
   const student = isStudentOrganization(organization);
@@ -213,6 +254,8 @@ export function filterResults(source: ResultRecord[], filters: QueryFilters): Re
     if (rankTo != null && row.rank > rankTo) return false;
     if (timeFrom != null && row.time_seconds < timeFrom) return false;
     if (timeTo != null && row.time_seconds > timeTo) return false;
+    // タイムの範囲は 2000m の物差しなので、1000m の行には当てない
+    if ((timeFrom != null || timeTo != null) && !isStandardDistance(row)) return false;
     if (queryWords.length > 0) {
       const haystack = [row.competition_name, row.event_name, row.crew_name, row.organization]
         .join("|")
@@ -253,7 +296,9 @@ export function uniqueSorted(values: string[]): string[] {
 // 大会名は辞書順だと「第100回…」が「第36回…」より前に来て探しにくいため、
 // 開催年の新しい順で並べる。同年内は開催日のデータがないので、取り込み順(id)の
 // 新しい順にする。JARA更新スクリプトは新しい大会ほど大きいidを振るため、
-// シーズン中は「直近に結果が出た大会」が先頭に来る
+// シーズン中は「直近に結果が出た大会」が先頭に来る。
+// インターハイ(8月)の id は別の番号帯なので、同じ年の大学選手権(8月末〜9月)のすぐ前に置き直す。
+// 大学選手権がまだ無いうちは、その年でいちばん新しい大会として先頭に来る
 export function competitionsByRecency(rows: ResultRecord[]): string[] {
   const latest = new Map<string, { year: number; id: number }>();
   rows.forEach((row) => {
@@ -264,6 +309,13 @@ export function competitionsByRecency(rows: ResultRecord[]): string[] {
     }
     if (row.year > current.year) current.year = row.year;
     if (row.id > current.id) current.id = row.id;
+  });
+  latest.forEach((entry, name) => {
+    if (!isInterhighCompetition(name)) return;
+    const universityIds = rows
+      .filter((row) => row.year === entry.year && competitionCategoryFor(row.competition_name) === "全日本大学選手権")
+      .map((row) => row.id);
+    if (universityIds.length > 0) entry.id = Math.min(...universityIds) - 0.5;
   });
   return Array.from(latest.entries())
     .sort(
@@ -378,7 +430,10 @@ export function computeStats(filtered: ResultRecord[], groupBy: string): StatPoi
   }
 
   if (groupBy === "winner_time_trend") {
-    const winners = filtered.filter((row) => row.final_group === "Final A" && row.rank === 1);
+    const allWinners = filtered.filter((row) => row.final_group === "Final A" && row.rank === 1);
+    // 距離の違うタイムを平均しない。2000m の行があればそれだけ、インターハイだけに絞ったときは 1000m で出す
+    const standardWinners = allWinners.filter(isStandardDistance);
+    const winners = standardWinners.length > 0 ? standardWinners : allWinners;
     const group = new Map<number, number[]>();
     winners.forEach((row) => {
       const list = group.get(row.year) ?? [];

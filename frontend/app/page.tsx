@@ -89,7 +89,7 @@ function articleHeadline(title: string): string {
 async function buildRecentCompetitions(limit = 4) {
   const items: { year: number; competition: string; count: number }[] = [];
   for (const year of availableYears()) {
-    const rows = await getFilteredResults({ year: String(year) });
+    const rows = await getFilteredResults({ year: String(year) }, { includeShortCourse: true });
     for (const competition of competitionsByRecency(rows)) {
       items.push({ year, competition, count: rows.filter((row) => row.competition_name === competition).length });
       if (items.length >= limit) return items;
@@ -101,7 +101,7 @@ async function buildRecentCompetitions(limit = 4) {
 export default async function HomePage() {
   const summary = getDatasetSummary();
   const featured = await featuredCompetition();
-  const competitionCount = new Set((await allResults()).map((row) => `${row.year}|${row.competition_name}`)).size;
+  const competitionCount = new Set((await allResults(undefined, { includeShortCourse: true })).map((row) => `${row.year}|${row.competition_name}`)).size;
   const recent = await buildRecentCompetitions();
   const [recordEvents, organizations, athleteRows] = await Promise.all([
     listRecordEventNames(),

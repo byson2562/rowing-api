@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { comparePrefectures } from "../lib/prefectures";
 import { sx } from "./search/search-classes";
 
 export type OrganizationEntry = {
@@ -10,6 +11,7 @@ export type OrganizationEntry = {
   slug: string;
   count: number;
   gold: number;
+  prefecture?: string;
 };
 
 export type OrganizationGroup = {
@@ -17,6 +19,9 @@ export type OrganizationGroup = {
   title: string;
   items: OrganizationEntry[];
 };
+
+/** 都道府県ごとにまとめる区分(app/organizations/page.tsx の groupOrder の id) */
+const HIGH_SCHOOL_GROUP_ID = "high-schools";
 
 type SortKey = "name" | "gold" | "count";
 
@@ -37,6 +42,8 @@ const listClass = "m-0 list-none columns-1 gap-x-8 p-0 md:columns-2 lg:columns-3
 const itemClass = "flex break-inside-avoid items-baseline justify-between gap-3 border-b border-rn-border py-2";
 const nameClass = "min-w-0 text-[15px] font-medium leading-[1.5] text-rn-text no-underline hover:underline";
 const countClass = "shrink-0 text-[13px] leading-[1.5] text-rn-meta [font-variant-numeric:tabular-nums]";
+// 高校は校数が多いので、名前順のときは都道府県の小見出しを段の中に挟む(北から順)
+const prefectureHeadingClass = "m-0 pt-5 pb-1 text-[13px] font-bold leading-[1.5] text-rn-text";
 const jumpNavClass = "mb-0 mt-3 flex flex-wrap gap-x-4 gap-y-1 p-0 text-[14px] leading-[1.6]";
 const jumpLinkClass = "text-rn-text no-underline hover:underline";
 
@@ -46,6 +53,19 @@ function normalize(value: string): string {
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[ぁ-ん]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+}
+
+type PrefectureBlock = { prefecture: string; items: OrganizationEntry[] };
+
+function byPrefecture(items: OrganizationEntry[]): PrefectureBlock[] {
+  const map = new Map<string, OrganizationEntry[]>();
+  items.forEach((item) => {
+    const key = item.prefecture ?? "";
+    map.set(key, [...(map.get(key) ?? []), item]);
+  });
+  return Array.from(map, ([prefecture, list]) => ({ prefecture, items: list })).sort((a, b) =>
+    comparePrefectures(a.prefecture, b.prefecture)
+  );
 }
 
 // 名前順は受け取った順(サーバー側で並べ済み)。同数は名前順のまま残す
@@ -58,6 +78,19 @@ function sortItems(items: OrganizationEntry[], key: SortKey): OrganizationEntry[
   });
 }
 
+function OrganizationRow({ item }: { item: OrganizationEntry }) {
+  return (
+    <li className={itemClass}>
+      <Link className={nameClass} href={`/organizations/${encodeURIComponent(item.slug)}`}>
+        {item.name}
+      </Link>
+      <span className={countClass}>
+        {item.count.toLocaleString()}件{item.gold ? ` ・ 優勝${item.gold}` : ""}
+      </span>
+    </li>
+  );
+}
+
 export function OrganizationsIndex({ groups }: { groups: OrganizationGroup[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("name");
@@ -67,7 +100,7 @@ export function OrganizationsIndex({ groups }: { groups: OrganizationGroup[] }) 
     return groups
       .map((group) => ({
         ...group,
-        items: sortItems(q ? group.items.filter((item) => normalize(item.name).includes(q)) : group.items, sort)
+        items: sortItems(q ? group.items.filter((item) => normalize(`${item.name} ${item.prefecture ?? ""}`).includes(q)) : group.items, sort)
       }))
       .filter((group) => group.items.length > 0);
   }, [groups, query, sort]);
@@ -142,18 +175,26 @@ export function OrganizationsIndex({ groups }: { groups: OrganizationGroup[] }) 
               {group.title}
               <span className="static-count">{group.items.length}団体</span>
             </h2>
-            <ul className={listClass}>
-              {group.items.map((item) => (
-                <li key={item.name} className={itemClass}>
-                  <Link className={nameClass} href={`/organizations/${encodeURIComponent(item.slug)}`}>
-                    {item.name}
-                  </Link>
-                  <span className={countClass}>
-                    {item.count.toLocaleString()}件{item.gold ? ` ・ 優勝${item.gold}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {group.id === HIGH_SCHOOL_GROUP_ID && sort === "name" ? (
+              <div className={listClass}>
+                {byPrefecture(group.items).map((block) => (
+                  <div key={block.prefecture} className="break-inside-avoid">
+                    <h3 className={prefectureHeadingClass}>{block.prefecture || "都道府県不明"}</h3>
+                    <ul className="m-0 list-none p-0">
+                      {block.items.map((item) => (
+                        <OrganizationRow key={item.name} item={item} />
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ul className={listClass}>
+                {group.items.map((item) => (
+                  <OrganizationRow key={item.name} item={item} />
+                ))}
+              </ul>
+            )}
           </section>
         ))
       )}

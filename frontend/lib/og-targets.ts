@@ -8,9 +8,12 @@ import { articles, type ArticleMeta } from "./articles";
 import type { OgTarget } from "./og-image";
 import {
   availableYears,
+  bestResult,
   competitionsByRecency,
+  distanceNote,
   getFilteredResults,
   isRecordEvent,
+  isStandardDistance,
   listAthleteResults,
   type ResultRecord
 } from "./results-data";
@@ -91,7 +94,7 @@ export const eventOg = (
 
 export const athleteOg = (name: string, best: ResultRecord): OgTarget => ({
   title: name,
-  subtitle: `${best.event_name} ${best.time_display}（${best.year}年）`
+  subtitle: `${best.event_name} ${best.time_display}${distanceNote(best)}（${best.year}年）`
 });
 
 export const organizationOg = (organization: string, gold: number, total: number): OgTarget => ({
@@ -116,17 +119,18 @@ export function fastest(rows: ResultRecord[]): ResultRecord | undefined {
 export async function listOgTargets(): Promise<OgTarget[]> {
   const targets: OgTarget[] = [...Object.values(FIXED_OG), ...articles.map(articleOg)];
 
-  const allRows = await getFilteredResults({});
+  const allRows = await getFilteredResults({}, { includeShortCourse: true });
   const byOrganization = new Map<string, ResultRecord[]>();
   const byEvent = new Map<string, ResultRecord[]>();
   allRows.forEach((row) => {
     byOrganization.set(row.organization, [...(byOrganization.get(row.organization) ?? []), row]);
-    byEvent.set(row.event_name, [...(byEvent.get(row.event_name) ?? []), row]);
+    // 歴代記録は 2000m だけ
+    if (isStandardDistance(row)) byEvent.set(row.event_name, [...(byEvent.get(row.event_name) ?? []), row]);
   });
 
   for (const year of availableYears()) {
     targets.push(yearOg(year));
-    const rows = await getFilteredResults({ year: String(year) });
+    const rows = await getFilteredResults({ year: String(year) }, { includeShortCourse: true });
     competitionsByRecency(rows).forEach((competition) => targets.push(competitionOg(year, competition)));
     const seen = new Set<string>();
     rows.forEach((row) => {
@@ -143,7 +147,7 @@ export async function listOgTargets(): Promise<OgTarget[]> {
     byAthlete.set(row.crew_name, [...(byAthlete.get(row.crew_name) ?? []), row]);
   });
   byAthlete.forEach((rows, name) => {
-    const best = fastest(rows);
+    const best = bestResult(rows);
     if (best) targets.push(athleteOg(name, best));
   });
 

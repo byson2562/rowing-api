@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const dateForYear = (year: number): Date =>
     year >= latestDataYear ? now : new Date(`${year}-12-31T00:00:00+09:00`);
 
-  const allRows = await getFilteredResults({});
+  const allRows = await getFilteredResults({}, { includeShortCourse: true });
   const buildLatestYearMap = (pick: (row: (typeof allRows)[number]) => string): Map<string, number> => {
     const map = new Map<string, number>();
     allRows.forEach((row) => {
@@ -160,7 +160,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7
     });
 
-    const rows = await getFilteredResults({ year: String(year) });
+    const rows = await getFilteredResults({ year: String(year) }, { includeShortCourse: true });
     competitionsByRecency(rows).forEach((competition) => {
       entries.push({
         url: `${siteUrl}/results/${year}/${encodeURIComponent(competition)}`,

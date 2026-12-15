@@ -6,8 +6,12 @@ import { ShareXLink } from "../../../../components/share-x-link";
 import { rankBadgeClass } from "../../../../../components/results/results-classes";
 import {
   availableYears,
+  distanceNote,
   getFilteredResults,
+  hasRecordPage,
   isAthleteRecord,
+  isInterhighCompetition,
+  isStandardDistance,
   organizationSlug,
   sortForIndex,
   type ResultRecord
@@ -32,7 +36,7 @@ function decodeSegment(raw: string): string {
 export async function generateStaticParams(): Promise<Params[]> {
   const params: Params[] = [];
   for (const year of availableYears()) {
-    const rows = await getFilteredResults({ year: String(year) });
+    const rows = await getFilteredResults({ year: String(year) }, { includeShortCourse: true });
     const seen = new Set<string>();
     rows.forEach((row) => {
       const key = `${row.competition_name}|${row.event_name}`;
@@ -48,16 +52,18 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const params = await props.params;
   const competition = decodeSegment(params.competition);
   const event = decodeSegment(params.event);
-  const rows = await getFilteredResults({ year: params.year, competition, event });
+  const rows = await getFilteredResults({ year: params.year, competition, event }, { includeShortCourse: true });
   if (rows.length === 0) return {};
 
   const winner = rows.find((row) => row.final_group === "Final A" && row.rank === 1);
   const path = `/results/${params.year}/${encodeURIComponent(competition)}/${encodeURIComponent(event)}`;
   // 大会名自体に「ローイング」を含まない場合（改称前の大会等）のみキーワードを補う
-  const title = competition.includes("ローイング")
-    ? `${event}の結果｜${competition}（${params.year}年）`
-    : `${event}の結果｜${competition}ローイング（${params.year}年）`;
-  const description = `${params.year}年「${competition}」${event}のローイング（ボート）競技結果。${winner ? `優勝は${winner.organization}（${winner.time_display}）。` : ""}Final A・Final Bの順位・クルー・タイムを掲載しています。`;
+  const title = isInterhighCompetition(competition)
+    ? `${event}の結果｜インターハイ${params.year}（${competition}）`
+    : competition.includes("ローイング")
+      ? `${event}の結果｜${competition}（${params.year}年）`
+      : `${event}の結果｜${competition}ローイング（${params.year}年）`;
+  const description = `${params.year}年「${competition}」${event}のローイング（ボート）競技結果。${winner ? `優勝は${winner.organization}（${winner.time_display}）。` : ""}${groupsLabel(rows)}の順位・クルー・${isStandardDistance(rows[0]) ? "" : "1000mの"}タイムを掲載しています。`;
   const ogImage = ogImageUrl(eventOg(params.year, competition, event, winner));
 
   return {
@@ -82,6 +88,11 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   };
 }
 
+// 収録している組の言い方。インターハイは決勝が1組だけで Final B が無い
+function groupsLabel(rows: ResultRecord[]): string {
+  return rows.some((row) => row.final_group === "Final B") ? "Final A・Final B" : "Final A";
+}
+
 function crewCell(row: ResultRecord) {
   if (isAthleteRecord(row)) {
     return <Link href={`/athletes/${encodeURIComponent(row.crew_name)}`}>{row.crew_name}</Link>;
@@ -96,7 +107,7 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
   const yearNumber = Number(params.year);
   if (!Number.isInteger(yearNumber) || !availableYears().includes(yearNumber)) notFound();
 
-  const rows = sortForIndex(await getFilteredResults({ year: params.year, competition, event }));
+  const rows = sortForIndex(await getFilteredResults({ year: params.year, competition, event }, { includeShortCourse: true }));
   if (rows.length === 0) notFound();
 
   const groups = ["Final A", "Final B"].filter((group) => rows.some((row) => row.final_group === group));
@@ -147,7 +158,7 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
             {winner
               ? `優勝は${winner.organization}（${winner.time_display}）。`
               : ""}
-            Final A・Final Bの順位・クルー・タイムを掲載しています。
+            {groupsLabel(rows)}の順位・クルー・タイムを掲載しています。
           </p>
           <ShareXLink
             text={
@@ -174,7 +185,7 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
                   <th>順位</th>
                   <th>クルー</th>
                   <th>団体</th>
-                  <th>タイム</th>
+                  <th>タイム{distanceNote(rows[0])}</th>
                 </tr>
               </thead>
               <tbody>
@@ -201,8 +212,13 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
       ))}
 
       <p className="static-cta">
-        {event}の歴代最速タイムは<Link href={`/records/${encodeURIComponent(event)}`}>歴代記録ページ</Link>
-        で、この大会の全種目は
+        {hasRecordPage(rows[0]) ? (
+          <>
+            {event}の歴代最速タイムは<Link href={`/records/${encodeURIComponent(event)}`}>歴代記録ページ</Link>
+            で、
+          </>
+        ) : null}
+        この大会の全種目は
         <Link href={`/results/${params.year}/${encodeURIComponent(competition)}`}>大会結果ページ</Link>
         で確認できます。
       </p>

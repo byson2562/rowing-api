@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { listAthleteResults, organizationSlug, type ResultRecord } from "../../lib/results-data";
+import { bestResult, distanceNote, listAthleteResults, organizationSlug, type ResultRecord } from "../../lib/results-data";
 import { siteUrl } from "../../lib/site-url";
 import { ogImageUrl } from "../../lib/og-image";
 import { FIXED_OG } from "../../lib/og-targets";
@@ -9,7 +9,7 @@ import { FIXED_OG } from "../../lib/og-targets";
 export const metadata: Metadata = {
   title: "選手別シングルスカル成績一覧",
   description:
-    "ローイング（ボート）シングルスカル種目の選手別成績一覧。全日本選手権・全日本大学選手権などの自己ベストタイムと年度別成績を選手ごとに確認できます。",
+    "ローイング（ボート）シングルスカル種目の選手別成績一覧。全日本選手権・全日本大学選手権・インターハイなどの自己ベストタイムと年度別成績を選手ごとに確認できます。",
   alternates: { canonical: "/athletes" },
   openGraph: {
     type: "website",
@@ -41,7 +41,7 @@ export default async function AthletesIndexPage() {
   const athletes = Array.from(byName.entries())
     .sort((a, b) => a[0].localeCompare(b[0], "ja"))
     .map(([name, list]) => {
-      const best = [...list].sort((a, b) => a.time_seconds - b.time_seconds)[0];
+      const best = bestResult(list) as ResultRecord;
       // 複数の所属歴がある選手は最新年度の所属でグルーピングする
       const latest = [...list].sort((a, b) => b.year - a.year)[0];
       return { name, count: list.length, best, organization: latest.organization };
@@ -111,7 +111,8 @@ export default async function AthletesIndexPage() {
               <li key={athlete.name}>
                 <Link href={`/athletes/${encodeURIComponent(athlete.name)}`}>{athlete.name}</Link>
                 <span className="static-count">
-                  ベスト{athlete.best.time_display} ・ {athlete.count}レース
+                  ベスト{athlete.best.time_display}
+                  {distanceNote(athlete.best)} ・ {athlete.count}レース
                 </span>
               </li>
             ))}

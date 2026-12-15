@@ -11,6 +11,7 @@ import {
   competitionsByRecency,
   getFilteredResults,
   isAthleteRecord,
+  isInterhighCompetition,
   organizationSlug,
   previousYearWinners,
   sortForIndex,
@@ -38,7 +39,7 @@ function decodeCompetition(raw: string): string {
 export async function generateStaticParams(): Promise<Params[]> {
   const params: Params[] = [];
   for (const year of availableYears()) {
-    const rows = await getFilteredResults({ year: String(year) });
+    const rows = await getFilteredResults({ year: String(year) }, { includeShortCourse: true });
     competitionsByRecency(rows).forEach((competition) => {
       params.push({ year: String(year), competition });
     });
@@ -52,10 +53,16 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const competition = decodeCompetition(params.competition);
   const path = `/results/${year}/${encodeURIComponent(competition)}`;
   // 大会名自体に「ローイング」を含まない場合（改称前の大会等）のみキーワードを補う
-  const title = competition.includes("ローイング")
-    ? `${competition}（${year}年）結果`
-    : `${competition}（${year}年）ローイング結果`;
-  const description = `${year}年開催「${competition}」のローイング（ボート）競技結果。種目別のFinal A順位・クルー・タイムを掲載しています。`;
+  // インターハイは正式名より通称で探されるので、通称を先に出す
+  const interhigh = isInterhighCompetition(competition);
+  const title = interhigh
+    ? `インターハイ${year} ローイング（ボート）競技の結果（${competition}）`
+    : competition.includes("ローイング")
+      ? `${competition}（${year}年）結果`
+      : `${competition}（${year}年）ローイング結果`;
+  const description = interhigh
+    ? `${year}年のインターハイ（全国高校総体）ローイング（ボート）競技「${competition}」の決勝結果。男女のシングルスカル・ダブルスカル・舵手つきクォドルプルの順位・学校・1000mのタイムを掲載しています。`
+    : `${year}年開催「${competition}」のローイング（ボート）競技結果。種目別のFinal A順位・クルー・タイムを掲載しています。`;
   const ogImage = ogImageUrl(competitionOg(year, competition));
 
   return {
@@ -113,10 +120,12 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
   const yearNumber = Number(params.year);
   if (!Number.isInteger(yearNumber) || !availableYears().includes(yearNumber)) notFound();
 
-  const rows = sortForIndex(await getFilteredResults({ year: params.year, competition }));
+  const rows = sortForIndex(await getFilteredResults({ year: params.year, competition }, { includeShortCourse: true }));
   if (rows.length === 0) notFound();
 
+  const interhigh = isInterhighCompetition(competition);
   const finalARows = rows.filter((row) => row.final_group === "Final A");
+  const hasFinalB = rows.length > finalARows.length;
   const eventNames: string[] = [];
   const rowsByEvent = new Map<string, ResultRecord[]>();
   finalARows.forEach((row) => {
@@ -192,19 +201,25 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
         </nav>
 
         <header className="mt-6">
-          <p className={rc.eyebrow}>大会結果 · {params.year}年</p>
+          <p className={rc.eyebrow}>
+            大会結果 · {params.year}年{interhigh ? " · インターハイ(全国高校総体)" : ""}
+          </p>
           <h1 className={rc.pageTitle}>{shortName}</h1>
           <p className={rc.lead}>
             {coHosted.length > 0 ? `${coHosted.join("、")}と同時開催。` : ""}
-            {champions.length}種目のFinal Aを{new Set(champions.map((c) => c.winner.organization)).size}団体が分け合った。
+            {interhigh ? "高校生が1000mで競う大会。" : ""}
+            {champions.length}種目のFinal Aを{new Set(champions.map((c) => c.winner.organization)).size}
+            {interhigh ? "校" : "団体"}が分け合った。
             {prevWinners
               ? defendedCount > 0
-                ? `前年と同じ団体が勝ったのは${defendedCount}種目。`
-                : "前年と同じ団体が勝った種目は無かった。"
+                ? `前年と同じ${interhigh ? "学校" : "団体"}が勝ったのは${defendedCount}種目。`
+                : `前年と同じ${interhigh ? "学校" : "団体"}が勝った種目は無かった。`
               : ""}
           </p>
           <p className={rc.metaLine}>
-            <span>収録{rows.length.toLocaleString()}件(Final A・B)</span>
+            <span>
+              収録{rows.length.toLocaleString()}件({hasFinalB ? "Final A・B" : "Final A"})
+            </span>
             <span>優勝クルー {champions.length}種目</span>
             <span>Final A {finalARows.length}クルー</span>
           </p>
@@ -225,7 +240,7 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
             <span className={`block ${rc.figureTitle}`}>優勝クルーと2位との差</span>
             <span className={`block ${rc.figureSub}`}>
               Final A 1位。差が小さいほど接戦
-              {prevWinners ? "。前年の優勝団体も添えた" : ""}
+              {prevWinners ? `。前年の優勝${interhigh ? "校" : "団体"}も添えた` : ""}
             </span>
           </figcaption>
           <GapBars rows={champions} showPrev={Boolean(prevWinners)} renderCrew={crewCell} />
@@ -233,7 +248,9 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
 
         <section id="events" className="static-section mt-14">
           <h2>種目別の結果</h2>
-          <p className={rc.figureSub}>各種目のFinal A。差は1位とのタイム差(秒)。</p>
+          <p className={rc.figureSub}>
+            各種目のFinal A。{interhigh ? "タイムは1000m。" : ""}差は1位とのタイム差(秒)。
+          </p>
           <div className={rc.eventGrid}>
             {eventNames.map((eventName) => {
               const list = rowsByEvent.get(eventName) ?? [];
@@ -246,7 +263,7 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
                       {eventName}
                     </Link>
                     <Link href={eventPath} className={rc.eventMore}>
-                      Final Bも見る
+                      {hasFinalB ? "Final Bも見る" : "種目のページ"}
                     </Link>
                   </h3>
                   <table className={rc.eventTable}>
@@ -273,9 +290,9 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
         </section>
 
         <p className="static-cta">
-          予選・敗者復活戦を含む全結果は
+          種目や団体で絞り込む場合は
           <Link href={`/search?${searchQuery}`}>記録検索ページでこの大会を開く</Link>
-          と確認できます。
+          こともできます。
         </p>
       </div>
     </main>

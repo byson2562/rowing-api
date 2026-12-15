@@ -7,6 +7,7 @@
 import resultsIndex from "../data/results/index.json";
 import {
   COMPETITION_CATEGORY_RULES,
+  INTERHIGH_CATEGORY,
   buildFilterOptions,
   competitionSeriesKey,
   computeStats,
@@ -23,7 +24,7 @@ import {
   type ResultRecord,
   type StatPoint
 } from "./results-core";
-import { importInterhighYear, interhighYears } from "./interhigh-loader";
+import { importInterhighYear, interhighTotalCount, interhighYears } from "./interhigh-loader";
 
 /** 大会名から収録カテゴリ(COMPETITION_CATEGORY_RULES の label)を引く。該当なしは null(lib/schedule.ts が使う) */
 export { competitionCategoryFor as competitionCategoryOf } from "./results-core";
@@ -33,7 +34,10 @@ export * from "./results-core";
 type ResultsIndex = { years: number[]; total_count: number };
 type CacheEntry<T> = { expiresAt: number; value: T };
 export type DatasetSummary = {
+  /** 収録しているすべての行(インターハイを含む) */
   totalCount: number;
+  /** 全日本級の大会(2000m)だけの行 */
+  standardCount: number;
   minYear: number | null;
   maxYear: number | null;
   competitionCategoryCount: number;
@@ -68,11 +72,12 @@ export function getDatasetSummary(): DatasetSummary {
   const minYear = years.length > 0 ? Math.min(...years) : null;
   const maxYear = years.length > 0 ? Math.max(...years) : null;
   return {
-    // 2000m(JARA の大会)の件数。インターハイを数に入れるかは画面を変える段階(仕様 §4)で決める
-    totalCount: RESULTS_INDEX.total_count ?? 0,
+    standardCount: RESULTS_INDEX.total_count ?? 0,
+    totalCount: (RESULTS_INDEX.total_count ?? 0) + interhighTotalCount(),
     minYear,
     maxYear,
-    competitionCategoryCount: COMPETITION_CATEGORY_RULES.length,
+    // 「全日本級◯大会」の数。インターハイは別に書く
+    competitionCategoryCount: COMPETITION_CATEGORY_RULES.filter((rule) => rule.label !== INTERHIGH_CATEGORY).length,
   };
 }
 
@@ -179,11 +184,14 @@ export async function allResults(filters?: QueryFilters, options: LoadOptions = 
   return standardResultsCache;
 }
 
-export async function getFilteredResults(filters: QueryFilters): Promise<ResultRecord[]> {
-  const key = filtersKey(filters);
+export async function getFilteredResults(
+  filters: QueryFilters,
+  options: LoadOptions = {}
+): Promise<ResultRecord[]> {
+  const key = `${options.includeShortCourse ? "all" : "standard"}|${filtersKey(filters)}`;
   const cached = cacheGet(filteredResultsCache, key);
   if (cached) return cached;
-  const computed = filterResults(await allResults(filters), filters);
+  const computed = filterResults(await allResults(filters, options), filters);
   return cacheSet(filteredResultsCache, key, computed);
 }
 
@@ -201,8 +209,10 @@ export async function buildStats(groupBy: string, filters: QueryFilters): Promis
   return cacheSet(statsCache, cacheKey, computeStats(await getFilteredResults(filters), groupBy));
 }
 
+// 団体・選手の一覧はインターハイも含める(高校・高校生のページを作るため)。タイムを比べるときは
+// 行の距離を見て分けること(bestResult / isStandardDistance)
 export async function listOrganizations(): Promise<string[]> {
-  const rows = await allResults();
+  const rows = await allResults(undefined, { includeShortCourse: true });
   return uniqueSorted(rows.map((row) => row.organization));
 }
 
@@ -222,7 +232,7 @@ export async function listRecordEventNames(): Promise<string[]> {
 }
 
 export async function listAthleteResults(): Promise<ResultRecord[]> {
-  const rows = await allResults();
+  const rows = await allResults(undefined, { includeShortCourse: true });
   return rows.filter(isAthleteRecord);
 }
 
@@ -247,7 +257,7 @@ export async function previousYearWinners(
   const prevYear = year - 1;
   if (!AVAILABLE_YEARS.includes(prevYear)) return null;
   const key = competitionSeriesKey(competition);
-  const rows = (await allResults({ year: String(prevYear) })).filter(
+  const rows = (await allResults({ year: String(prevYear) }, { includeShortCourse: true })).filter(
     (row) => competitionSeriesKey(row.competition_name) === key
   );
   if (rows.length === 0) return null;

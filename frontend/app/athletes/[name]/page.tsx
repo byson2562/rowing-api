@@ -6,7 +6,11 @@ import { ShareXLink } from "../../components/share-x-link";
 import { RankTimeline } from "../../../components/results/rank-timeline";
 import * as rc from "../../../components/results/results-classes";
 import {
+  bestResult,
+  distanceNote,
   getAthleteResults,
+  hasRecordPage,
+  isStandardDistance,
   listAthletes,
   organizationSlug,
   type ResultRecord
@@ -33,8 +37,9 @@ export async function generateStaticParams(): Promise<Params[]> {
   return athletes.map((name) => ({ name }));
 }
 
+// 2000m の行があればその最速、無ければ 1000m(インターハイ)の最速
 function bestOf(rows: ResultRecord[]): ResultRecord {
-  return [...rows].sort((a, b) => a.time_seconds - b.time_seconds)[0];
+  return bestResult(rows) as ResultRecord;
 }
 
 export async function generateMetadata(props: { params: Promise<Params> }): Promise<Metadata> {
@@ -47,7 +52,7 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const wins = rows.filter((row) => row.final_group === "Final A" && row.rank === 1).length;
   const path = `/athletes/${encodeURIComponent(name)}`;
   const title = `${name}選手のローイング（ボート）シングルスカル記録`;
-  const description = `${name}選手（${best.organization}）のローイング・シングルスカル成績。自己ベストは${best.time_display}（${best.year}年 ${best.competition_name}）${wins > 0 ? `、全日本規模の大会で優勝${wins}回` : ""}。年度別の全成績を掲載しています。`;
+  const description = `${name}選手（${best.organization}）のローイング・シングルスカル成績。自己ベストは${best.time_display}${distanceNote(best)}（${best.year}年 ${best.competition_name}）${wins > 0 ? `、全日本規模の大会で優勝${wins}回` : ""}。年度別の全成績を掲載しています。`;
   const ogImage = ogImageUrl(athleteOg(name, best));
 
   return {
@@ -79,6 +84,9 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
   if (rows.length === 0) notFound();
 
   const best = bestOf(rows);
+  // 2000m と 1000m の両方がある選手は、1000m の自己ベストも別に出す
+  const shortRows = rows.filter((row) => !isStandardDistance(row));
+  const shortBest = isStandardDistance(best) && shortRows.length > 0 ? bestOf(shortRows) : null;
   const finalA = rows.filter((row) => row.final_group === "Final A");
   const wins = finalA.filter((row) => row.rank === 1).length;
   const podiums = finalA.filter((row) => row.rank <= 3).length;
@@ -96,12 +104,13 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
     })
     .sort((a, b) => b.to - a.to || b.from - a.from);
 
-  // 種目別自己ベスト（男子/女子/軽量級/PR1などスカル種目の内訳）
+  // 種目別自己ベスト（男子/女子/軽量級/PR1などスカル種目の内訳）。同じ種目でも距離が違えば別の行にする
   const bestByEvent = new Map<string, ResultRecord>();
   rows.forEach((row) => {
-    const current = bestByEvent.get(row.event_name);
+    const key = `${row.event_name}${distanceNote(row)}`;
+    const current = bestByEvent.get(key);
     if (!current || row.time_seconds < current.time_seconds) {
-      bestByEvent.set(row.event_name, row);
+      bestByEvent.set(key, row);
     }
   });
   const bestRows = Array.from(bestByEvent.values()).sort((a, b) =>
@@ -162,7 +171,11 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
             ))}
           </p>
           <p className={rc.lead}>
-            収録データ内の自己ベストは{best.time_display}({best.year}年 {best.competition_name})。
+            収録データ内の自己ベストは{best.time_display}
+            {distanceNote(best)}({best.year}年 {best.competition_name})。
+            {shortBest
+              ? `1000mでは${shortBest.time_display}(${shortBest.year}年 ${shortBest.competition_name})。`
+              : ""}
             {wins > 0
               ? `全日本規模の大会のFinal Aで${wins}回優勝している。`
               : podiums > 0
@@ -170,7 +183,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                 : `Final A・Bあわせて${rows.length}レースを収録している。`}
           </p>
           <ShareXLink
-            text={`${name}選手のシングルスカル自己ベストは ${best.time_display}（${best.year}年） | レガッタナビ`}
+            text={`${name}選手のシングルスカル自己ベストは ${best.time_display}${distanceNote(best)}（${best.year}年） | レガッタナビ`}
             path={path}
             hashtags={["ローイング", "ボート"]}
           />
@@ -226,9 +239,13 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                 </thead>
                 <tbody>
                   {bestRows.map((row) => (
-                    <tr key={row.event_name}>
+                    <tr key={row.id}>
                       <td data-label="種目">
-                        <Link href={`/records/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
+                        {hasRecordPage(row) ? (
+                          <Link href={`/records/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
+                        ) : (
+                          `${row.event_name}${distanceNote(row)}`
+                        )}
                       </td>
                       <td data-label="自己ベスト">{row.time_display}</td>
                       <td data-label="年">{row.year}</td>
@@ -271,6 +288,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                       </Link>
                       <span className="block text-[12px] leading-[1.6] text-rn-meta">
                         {row.event_name} · {row.final_group}
+                        {isStandardDistance(row) ? "" : " · 1000m"}
                       </span>
                     </td>
                     <td data-label="順位">

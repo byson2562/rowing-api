@@ -7,10 +7,14 @@ import * as rc from "../../../components/results/results-classes";
 import {
   findOrganizationBySlug,
   getFilteredResults,
+  hasRecordPage,
+  isAthleteRecord,
+  isStandardDistance,
   listOrganizations,
   organizationSlug,
   type ResultRecord
 } from "../../../lib/results-data";
+import { ORGANIZATION_TYPE_LABELS, organizationPrefecture, organizationType } from "../../../lib/organizations";
 import { siteUrl } from "../../../lib/site-url";
 import { ogImageUrl } from "../../../lib/og-image";
 import { organizationOg } from "../../../lib/og-targets";
@@ -49,11 +53,11 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const organization = await findOrganizationBySlug(decodeSlug(params.slug));
   if (!organization) return {};
 
-  const rows = await getFilteredResults({ organization });
+  const rows = await getFilteredResults({ organization }, { includeShortCourse: true });
   const medals = medalCounts(rows);
   const path = `/organizations/${encodeURIComponent(organizationSlug(organization))}`;
   const title = `${organization}のローイング（ボート）記録`;
-  const description = `${organization}のローイング（ボート）大会成績。通算${rows.length}件の記録、優勝${medals.gold}回・2位${medals.silver}回・3位${medals.bronze}回。種目別ベストタイムと年度別戦績を掲載しています。`;
+  const description = `${organization}のローイング（ボート）大会成績。通算${rows.length}件の記録、優勝${medals.gold}回・2位${medals.silver}回・3位${medals.bronze}回。${rows.some((row) => !isStandardDistance(row)) ? "インターハイの成績" : "種目別ベストタイムと年度別戦績"}を掲載しています。`;
   const ogImage = ogImageUrl(organizationOg(organization, medals.gold, rows.length));
 
   return {
@@ -83,15 +87,25 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
   const organization = await findOrganizationBySlug(decodeSlug(params.slug));
   if (!organization) notFound();
 
-  const rows = await getFilteredResults({ organization });
+  const rows = await getFilteredResults({ organization }, { includeShortCourse: true });
   if (rows.length === 0) notFound();
 
   const medals = medalCounts(rows);
   const path = `/organizations/${encodeURIComponent(organizationSlug(organization))}`;
 
+  const prefecture = organizationPrefecture(organization);
+  const attributes = [ORGANIZATION_TYPE_LABELS[organizationType(organization)], ...(prefecture ? [prefecture] : [])];
+
+  // インターハイ(1000m)は全日本級の大会(2000m)と欄を分ける。ベストタイムも距離の違う行を比べない
+  const standardRows = rows.filter(isStandardDistance);
+  const interhighRows = rows
+    .filter((row) => !isStandardDistance(row))
+    .sort((a, b) => b.year - a.year || a.rank - b.rank || a.event_name.localeCompare(b.event_name, "ja"));
+  const hasBoth = standardRows.length > 0 && interhighRows.length > 0;
+
   // 種目別ベストタイム（決勝グループを問わず最速の1件）
   const bestByEvent = new Map<string, ResultRecord>();
-  rows.forEach((row) => {
+  standardRows.forEach((row) => {
     const current = bestByEvent.get(row.event_name);
     if (!current || row.time_seconds < current.time_seconds) {
       bestByEvent.set(row.event_name, row);
@@ -103,7 +117,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
 
   // 年度別戦績（新しい年から）
   const yearMap = new Map<number, ResultRecord[]>();
-  rows.forEach((row) => {
+  standardRows.forEach((row) => {
     const list = yearMap.get(row.year) ?? [];
     list.push(row);
     yearMap.set(row.year, list);
@@ -144,6 +158,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
       </nav>
       <header className="hero">
         <div>
+          <p className={rc.eyebrowHero}>団体 · {attributes.join(" · ")}</p>
           <h1>{organization}のローイング（ボート）記録</h1>
           <p className="subtitle">
             {organization}のローイング（ボート・漕艇）大会記録を通算{rows.length.toLocaleString()}件収録しています。
@@ -187,69 +202,127 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
         </div>
       </dl>
 
-      <section className="static-section">
-        <h2>種目別ベストタイム</h2>
-        <div className="static-table-wrap">
-          <table className="static-table">
-            <caption className="static-table-caption">{organization}の種目別ベストタイム（収録データ内）</caption>
-            <thead>
-              <tr>
-                <th>種目</th>
-                <th>ベストタイム</th>
-                <th>年</th>
-                <th>大会</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bestRows.map((row) => (
-                <tr key={row.event_name}>
-                  <td data-label="種目">
-                    <Link href={`/records/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
-                  </td>
-                  <td data-label="ベストタイム">{row.time_display}</td>
-                  <td data-label="年">{row.year}</td>
-                  <td data-label="大会">
-                    <Link href={`/results/${row.year}/${encodeURIComponent(row.competition_name)}`}>
-                      {row.competition_name}
-                    </Link>
-                  </td>
+      {interhighRows.length > 0 ? (
+        <section className="static-section">
+          <h2>インターハイの成績</h2>
+          <div className="static-table-wrap">
+            <table className="static-table">
+              <caption className="static-table-caption">
+                {organization}のインターハイ(全国高校総体)決勝の成績。タイムは1000m
+              </caption>
+              <thead>
+                <tr>
+                  <th>年</th>
+                  <th>種目</th>
+                  <th>選手</th>
+                  <th>順位</th>
+                  <th>タイム</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {interhighRows.map((row) => {
+                  const competitionPath = `/results/${row.year}/${encodeURIComponent(row.competition_name)}`;
+                  return (
+                    <tr key={row.id}>
+                      <td data-label="年">
+                        <Link href={competitionPath}>{row.year}</Link>
+                      </td>
+                      <td data-label="種目">
+                        <Link href={`${competitionPath}/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
+                      </td>
+                      <td data-label="選手">
+                        {isAthleteRecord(row) ? (
+                          <Link href={`/athletes/${encodeURIComponent(row.crew_name)}`}>{row.crew_name}</Link>
+                        ) : (
+                          <span aria-label="クルー種目のため選手名なし">–</span>
+                        )}
+                      </td>
+                      <td data-label="順位">
+                        <span className={rc.rankBadgeClass(row.rank)}>{row.rank}</span>
+                      </td>
+                      <td data-label="タイム">{row.time_display}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
-      <section className="static-section">
-        <h2>年度別戦績</h2>
-        <div className="static-table-wrap">
-          <table className="static-table">
-            <caption className="static-table-caption">{organization}の年度別戦績（Final Aのメダル数）</caption>
-            <thead>
-              <tr>
-                <th>年</th>
-                <th>記録数</th>
-                <th>優勝</th>
-                <th>2位</th>
-                <th>3位</th>
-              </tr>
-            </thead>
-            <tbody>
-              {yearSummaries.map((summary) => (
-                <tr key={summary.year}>
-                  <td data-label="年">
-                    <Link href={`/results/${summary.year}`}>{summary.year}</Link>
-                  </td>
-                  <td data-label="記録数">{summary.count}</td>
-                  <td data-label="優勝">{summary.gold}</td>
-                  <td data-label="2位">{summary.silver}</td>
-                  <td data-label="3位">{summary.bronze}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {standardRows.length > 0 ? (
+        <>
+          <section className="static-section">
+            <h2>{hasBoth ? "全日本級の大会の種目別ベストタイム" : "種目別ベストタイム"}</h2>
+            <div className="static-table-wrap">
+              <table className="static-table">
+                <caption className="static-table-caption">
+                  {organization}の種目別ベストタイム（収録データ内{hasBoth ? "、2000m" : ""}）
+                </caption>
+                <thead>
+                  <tr>
+                    <th>種目</th>
+                    <th>ベストタイム</th>
+                    <th>年</th>
+                    <th>大会</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bestRows.map((row) => (
+                    <tr key={row.event_name}>
+                      <td data-label="種目">
+                        {hasRecordPage(row) ? (
+                          <Link href={`/records/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
+                        ) : (
+                          row.event_name
+                        )}
+                      </td>
+                      <td data-label="ベストタイム">{row.time_display}</td>
+                      <td data-label="年">{row.year}</td>
+                      <td data-label="大会">
+                        <Link href={`/results/${row.year}/${encodeURIComponent(row.competition_name)}`}>
+                          {row.competition_name}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="static-section">
+            <h2>{hasBoth ? "全日本級の大会の年度別戦績" : "年度別戦績"}</h2>
+            <div className="static-table-wrap">
+              <table className="static-table">
+                <caption className="static-table-caption">{organization}の年度別戦績（Final Aのメダル数）</caption>
+                <thead>
+                  <tr>
+                    <th>年</th>
+                    <th>記録数</th>
+                    <th>優勝</th>
+                    <th>2位</th>
+                    <th>3位</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {yearSummaries.map((summary) => (
+                    <tr key={summary.year}>
+                      <td data-label="年">
+                        <Link href={`/results/${summary.year}`}>{summary.year}</Link>
+                      </td>
+                      <td data-label="記録数">{summary.count}</td>
+                      <td data-label="優勝">{summary.gold}</td>
+                      <td data-label="2位">{summary.silver}</td>
+                      <td data-label="3位">{summary.bronze}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      ) : null}
 
       <p className="static-cta">
         個別のレース結果は

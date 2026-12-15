@@ -159,7 +159,7 @@ export default async function WhatIsRowing() {
           </p>
           <h1>ローイング（ボート）とは</h1>
           <p className="lp-lead">
-            ローイングは、オールで艇を進めて着順を競う水上の競技です。日本では「ボート」や「漕艇(そうてい)」とも呼ばれ、全国規模の大会は2000mの直線コースで行われます。ジムにあるローイングマシン(エルゴ)はこの競技の陸上練習に使う器具で、この記事で扱うのは水上のレースです。種目、レースの距離と進み方、日本の主な大会と1年の流れ、出場している団体、結果を見るページを、当サイトの収録データ({minYear}〜{maxYear}年・{competitionCount}大会・{summary.totalCount.toLocaleString("ja-JP")}件)とともにまとめました。
+            ローイングは、オールで艇を進めて着順を競う水上の競技です。日本では「ボート」や「漕艇(そうてい)」とも呼ばれ、全国規模の大会は2000mの直線コースで行われます。ジムにあるローイングマシン(エルゴ)はこの競技の陸上練習に使う器具で、この記事で扱うのは水上のレースです。種目、レースの距離と進み方、日本の主な大会と1年の流れ、出場している団体、結果を見るページを、当サイトの収録データ({minYear}〜{maxYear}年・{competitionCount}大会・{summary.standardCount.toLocaleString("ja-JP")}件)とともにまとめました。
           </p>
         </header>
 
@@ -282,7 +282,7 @@ export default async function WhatIsRowing() {
         <p>
           予選や敗者復活を含む全レースの一次情報は、
           <a href="https://www.jara.or.jp/" target="_blank" rel="noopener noreferrer">日本ローイング協会</a>
-          の公式リザルトにあり、レース当日の結果も載ります。当サイトは{minYear}年以降の全日本級{competitionCount}大会のFinal A・Final Bを{summary.totalCount.toLocaleString("ja-JP")}件収録し、
+          の公式リザルトにあり、レース当日の結果も載ります。当サイトは{minYear}年以降の全日本級{competitionCount}大会のFinal A・Final Bを{summary.standardCount.toLocaleString("ja-JP")}件収録し、
           <Link href="/results">年・大会・種目別の結果</Link>、<Link href="/records">種目別の歴代最速タイム</Link>、
           <Link href="/athletes">選手別のシングルスカル成績</Link>、<Link href="/organizations">団体別の成績</Link>
           にまとめています。年や大会、種目、団体を組み合わせて絞り込むときは<Link href="/search">記録検索</Link>を使ってください。

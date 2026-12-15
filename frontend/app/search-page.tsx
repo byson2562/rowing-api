@@ -16,16 +16,18 @@ import {
   XAxis,
   YAxis
 } from "recharts";
-import resultsIndex from "../data/results/index.json";
 import {
   allResults,
   availableYears,
   buildFilterOptions,
   computeStats,
+  distanceNote,
   filterResults,
+  getDatasetSummary,
   paginate,
   parseQueryFilters,
   parseYear,
+  raceDistance,
   sortForIndex,
   type FiltersResponse,
   type Pagination,
@@ -36,9 +38,7 @@ import {
 import { searchHeadState, type SearchHeadState } from "../lib/search-meta";
 import { siteUrl } from "../lib/site-url";
 
-const DATASET_INDEX = resultsIndex as { years: number[]; total_count: number };
-const DATASET_YEAR_MIN = Math.min(...DATASET_INDEX.years);
-const DATASET_YEAR_MAX = Math.max(...DATASET_INDEX.years);
+const DATASET_SUMMARY = getDatasetSummary();
 const PER_PAGE_OPTIONS = ["25", "50", "100", "200"];
 
 // チャート配色(docs/design-rules.md §6「図」): 主系列は青1色、副系列は灰青、グリッドとラベルは灰。
@@ -248,7 +248,7 @@ export default function SearchPage() {
   const datasetKey = parseYear(year) ? year : "all";
   useEffect(() => {
     let cancelled = false;
-    allResults(datasetKey === "all" ? undefined : { year: datasetKey })
+    allResults(datasetKey === "all" ? undefined : { year: datasetKey }, { includeShortCourse: true })
       .then((rows) => {
         if (!cancelled) setDataset({ key: datasetKey, rows });
       })
@@ -293,7 +293,7 @@ export default function SearchPage() {
         final_group: filters.final_group,
         organization: filters.organization
       },
-      DATASET_INDEX.years
+      availableYears()
     );
   }, [dataset, filters, sourceRows]);
 
@@ -312,7 +312,7 @@ export default function SearchPage() {
   // 一度書き換えるだけでは既定値に戻される。<head> の変化を監視して、変わるたびに同じ値を当て直す
   useEffect(() => {
     if (typeof document === "undefined" || isRefreshing) return;
-    const head = searchHeadState(filters, DATASET_INDEX.years, filtered);
+    const head = searchHeadState(filters, availableYears(), filtered);
     const apply = () => applySearchHead(head);
     apply();
     const observer = new MutationObserver(apply);
@@ -627,16 +627,18 @@ export default function SearchPage() {
           <h1>ローイング記録検索</h1>
           <ul className={sx.heroStats} aria-label="収録データの概要">
             <li>
-              <strong className={sx.heroStatValue}>{DATASET_INDEX.total_count.toLocaleString()}</strong>レース収録
+              <strong className={sx.heroStatValue}>{DATASET_SUMMARY.totalCount.toLocaleString()}</strong>レース収録
             </li>
             <li>
               <strong className={sx.heroStatValue}>
-                {DATASET_YEAR_MIN}–{DATASET_YEAR_MAX}
+                {DATASET_SUMMARY.minYear}–{DATASET_SUMMARY.maxYear}
               </strong>
               年
             </li>
             <li>
-              <strong className={sx.heroStatValue}>全日本級5大会</strong>
+              <strong className={sx.heroStatValue}>
+                全日本級{DATASET_SUMMARY.competitionCategoryCount}大会・インターハイ
+              </strong>
             </li>
           </ul>
         </div>
@@ -1177,7 +1179,10 @@ export default function SearchPage() {
                     <td className={`${sx.colRank} ${sx.tdHover}`}>
                       <span className={rankBadgeClass(row.rank)}>{row.rank}</span>
                     </td>
-                    <td className={`${sx.colTime} ${sx.tdHover}`}>{row.time_display}</td>
+                    <td className={`${sx.colTime} ${sx.tdHover}`}>
+                      {row.time_display}
+                      {distanceNote(row) ? <span className={sx.timeNote}>{raceDistance(row)}m</span> : null}
+                    </td>
                   </tr>
                 ))
               )}
@@ -1223,7 +1228,10 @@ export default function SearchPage() {
                   )}
                   <div className={sx.resultCardMetaRow}>
                     <dt className={sx.resultCardMetaDt}>タイム</dt>
-                    <dd className={sx.resultCardMetaDd}>{row.time_display}</dd>
+                    <dd className={sx.resultCardMetaDd}>
+                      {row.time_display}
+                      {distanceNote(row)}
+                    </dd>
                   </div>
                 </dl>
               </article>

@@ -91,7 +91,7 @@ export function pickFeaturedCompetition(
 /** 収録データに、その大会(同じ年・同じカテゴリ)の結果があるか */
 export async function hasRecordedResults(competition: ScheduledCompetition): Promise<boolean> {
   const year = Number(competition.start.slice(0, 4));
-  const rows = await allResults({ year: String(year) });
+  const rows = await allResults({ year: String(year) }, { includeShortCourse: true });
   return rows.some((row) => competitionCategoryOf(row.competition_name) === competition.category);
 }
 
@@ -149,7 +149,7 @@ export async function listDomesticSchedule(): Promise<SeasonRow[]> {
   const recordedNames = new Map<string, Map<string, string>>();
   for (const year of new Set(events.filter((e) => e.category).map((e) => e.start.slice(0, 4)))) {
     const byCategory = new Map<string, string>();
-    (await allResults({ year })).forEach((row) => {
+    (await allResults({ year }, { includeShortCourse: true })).forEach((row) => {
       const category = competitionCategoryOf(row.competition_name);
       if (category && !byCategory.has(category)) byCategory.set(category, row.competition_name);
     });
