@@ -102,20 +102,21 @@ export default async function WhatIsRowing() {
 
   const fastest = FLAGSHIP_EVENTS.map((event) => fastestOf(rows, event)).filter((x): x is Fastest => x !== null);
 
-  // 年度日程(手で転記した schedule.json)。開始日順
+  // 年度日程(schedule.json)。開始日順
   const schedule = [...(scheduleJson.competitions as ScheduledCompetition[])].sort((a, b) =>
     a.start < b.start ? -1 : 1
   );
   const scheduleYear = schedule.length > 0 ? Number(schedule[0].start.slice(0, 4)) : maxYear;
 
-  // 日程表の行ごとの飛び先: ガイド記事 > 収録済みの大会ページ > その年の結果一覧
+  // 日程表の行ごとの飛び先: ガイド記事 > 収録済みの大会ページ > その年の結果一覧 > 大会日程(年度の最初の大会が終わるまで)
   const scheduleLink = (c: ScheduledCompetition): { href: string; label: string } => {
     const year = c.start.slice(0, 4);
     if (c.guide) return { href: `/articles/${c.guide}`, label: "大会ガイド" };
     if (competitionNames.has(c.name)) {
       return { href: `/results/${year}/${encodeURIComponent(c.name)}`, label: "大会結果" };
     }
-    return { href: `/results/${year}`, label: `${year}年の結果一覧` };
+    if (rows.some((r) => String(r.year) === year)) return { href: `/results/${year}`, label: `${year}年の結果一覧` };
+    return { href: "/schedule", label: "大会日程" };
   };
 
   const jsonLd = {

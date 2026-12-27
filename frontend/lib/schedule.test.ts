@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildSeasonRows,
   formatDateRange,
+  hasRecordedResults,
   listDomesticSchedule,
   listInternationalSchedule,
   pickFeaturedCompetition,
@@ -57,6 +58,13 @@ describe("pickFeaturedCompetition", () => {
   it("次の大会が90日より先なら何も出さない", () => {
     expect(pickFeaturedCompetition(all, "2026-05-01", allRecorded)).toBeNull();
     expect(pickFeaturedCompetition(all, "2026-05-28", allRecorded)?.status).toBe("upcoming");
+  });
+});
+
+describe("hasRecordedResults", () => {
+  it("収録済みの大会は true、まだ結果の無い年の大会は false", async () => {
+    expect(await hasRecordedResults(freshman)).toBe(true);
+    expect(await hasRecordedResults({ ...freshman, start: "2099-10-23", end: "2099-10-25" })).toBe(false);
   });
 });
 
@@ -123,23 +131,25 @@ describe("buildSeasonRows", () => {
 });
 
 describe("年度の日程データ(data/schedule.json)", () => {
-  it("国内大会は開催日順で、日付は年度内・開始≦終了", async () => {
+  it("国内大会は開催日順で、日付は年度内(翌年3月まで)・開始≦終了", async () => {
     const { season } = seasonInfo();
     const rows = await listDomesticSchedule();
     expect(rows.length).toBeGreaterThan(0);
     rows.forEach((row) => {
       expect(row.start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(row.start <= row.end).toBe(true);
-      expect(Number(row.start.slice(0, 4))).toBe(season);
+      expect(row.start >= `${season}-01-01` && row.start <= `${season + 1}-03-31`).toBe(true);
     });
     expect(rows.map((r) => r.start)).toEqual([...rows.map((r) => r.start)].sort());
   });
 
-  it("収録している大会は結果ページへ、併催の大会も同じページへ送る", async () => {
+  it("収録している大会は結果ページへ(開催前は null)、併催の大会も同じページへ送る", async () => {
     const rows = await listDomesticSchedule();
     const intercollege = rows.find((r) => r.category === "全日本大学選手権" && r.guide);
     const joint = rows.filter((r) => r.category === "全日本大学選手権" && !r.guide);
-    expect(intercollege?.resultsHref).toMatch(/^\/results\/\d{4}\//);
+    const recorded = intercollege ? await hasRecordedResults(intercollege as unknown as ScheduledCompetition) : false;
+    if (recorded) expect(intercollege?.resultsHref).toMatch(/^\/results\/\d{4}\//);
+    else expect(intercollege?.resultsHref ?? null).toBeNull();
     joint.forEach((row) => expect(row.resultsHref).toBe(intercollege?.resultsHref));
     rows.filter((r) => !r.category).forEach((row) => expect(row.resultsHref).toBeNull());
   });

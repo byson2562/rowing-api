@@ -1,7 +1,7 @@
-// 「次の大会」の判定。data/schedule.json(手で転記した年度日程)と収録データを突き合わせ、
+// 「次の大会」の判定。data/schedule.json(協会の日程ページから作る年度日程)と収録データを突き合わせ、
 // ホームの帯に出す1件を決める。サイトは静的ビルドなので「今日」はビルド時の日付(JST)で固定される。
 import scheduleJson from "../data/schedule.json";
-import { allResults, competitionCategoryOf } from "./results-data";
+import { allResults, competitionCategoryOf, type ResultRecord } from "./results-data";
 
 export type ScheduledCompetition = {
   name: string;
@@ -47,6 +47,7 @@ const schedule = scheduleJson as {
   season: number;
   nextSeasonNote: string;
   competitions: ScheduledCompetition[];
+  previousCompetitions?: ScheduledCompetition[]; // 前の年度。新年度の最初の大会が終わるまで「最新の大会」を出すのに使う
   otherDomestic: SeasonEvent[];
   international: SeasonEvent[];
 };
@@ -101,10 +102,15 @@ export function pickLatestFinished(
   );
 }
 
+/** その年の結果。allResults は収録の無い年を渡すと全年を返すので、開催前の年度のためにここで年を絞る */
+async function resultsOfYear(year: number): Promise<ResultRecord[]> {
+  return (await allResults({ year: String(year) }, { includeShortCourse: true })).filter((row) => row.year === year);
+}
+
 /** 収録データに、その大会(同じ年・同じカテゴリ)の結果があるか */
 export async function hasRecordedResults(competition: ScheduledCompetition): Promise<boolean> {
   const year = Number(competition.start.slice(0, 4));
-  const rows = await allResults({ year: String(year) }, { includeShortCourse: true });
+  const rows = await resultsOfYear(year);
   return rows.some((row) => competitionCategoryOf(row.competition_name) === competition.category);
 }
 
@@ -125,11 +131,12 @@ export async function latestFinishedCompetition(
 ): Promise<{ scheduled: ScheduledCompetition; year: number; competition: string } | null> {
   const today = todayInTokyo(now);
   const recorded = new Map<string, boolean>();
-  for (const c of schedule.competitions) recorded.set(c.name, await hasRecordedResults(c));
-  const latest = pickLatestFinished(schedule.competitions, today, (c) => recorded.get(c.name) ?? false);
+  const competitions = [...(schedule.previousCompetitions ?? []), ...schedule.competitions];
+  for (const c of competitions) recorded.set(c.name, await hasRecordedResults(c));
+  const latest = pickLatestFinished(competitions, today, (c) => recorded.get(c.name) ?? false);
   if (!latest) return null;
   const year = Number(latest.start.slice(0, 4));
-  const rows = await allResults({ year: String(year) }, { includeShortCourse: true });
+  const rows = await resultsOfYear(year);
   const competition = rows.find((row) => competitionCategoryOf(row.competition_name) === latest.category)?.competition_name;
   return competition ? { scheduled: latest, year, competition } : null;
 }
@@ -180,7 +187,7 @@ export async function listDomesticSchedule(): Promise<SeasonRow[]> {
   const recordedNames = new Map<string, Map<string, string>>();
   for (const year of new Set(events.filter((e) => e.category).map((e) => e.start.slice(0, 4)))) {
     const byCategory = new Map<string, string>();
-    (await allResults({ year }, { includeShortCourse: true })).forEach((row) => {
+    (await resultsOfYear(Number(year))).forEach((row) => {
       const category = competitionCategoryOf(row.competition_name);
       if (category && !byCategory.has(category)) byCategory.set(category, row.competition_name);
     });

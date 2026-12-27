@@ -40,3 +40,23 @@ docker run --rm \
 
 リポジトリの `Settings > Actions > General > Workflow permissions` で、
 GitHub ActionsによるPull Requestの作成を許可しておく必要があります。
+
+## 大会日程
+
+`update_schedule.py` は協会の[大会日程ページ](https://www.jara.or.jp/race/current/)を読み、
+`frontend/data/schedule.json` を書き換えます(Python の標準ライブラリだけで動きます)。
+
+```sh
+python3 scripts/jara/update_schedule.py --today "$(date +%F)" --report /tmp/report.md
+python3 -m unittest discover -s scripts/jara/test
+```
+
+`Update JARA schedule` が毎週月曜に同じことをして、違いがあれば更新案を `automation/jara-schedule`
+ブランチに置き、Issue「大会日程の更新案」で知らせます。main には入れないので、差分を見てマージしてください。
+取り込まずに Issue を閉じた案は、中身が変わるまで出し直しません。
+
+- 通称・`category`・ガイド記事は協会のページに無いので、回数と年を除いた大会名で引き継ぎます。
+  新しい大会を収録対象にするときは `schedule.json` に手で書きます。
+- オンラインの大会は載せません。「中止」「延期」「未定」の行も載せず、Issue に書き出します。
+- 表を読めないときは何も書き換えずに失敗します。協会がページの作りを変えたら、ここで気づけます。
+- 年度が替わったときは、協会が移動するページへのリンクが残っている記事を Issue に並べます。

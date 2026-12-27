@@ -1,7 +1,7 @@
 {
-  "_comment": "年度の大会日程。日本ローイング協会の大会日程ページ(https://www.jara.or.jp/race/current/)から手で転記する。competitions は当サイトが結果を収録している全日本級の大会で、ホームの「次の大会」帯と記事の日程表が読む。category は lib/results-data.ts の COMPETITION_CATEGORY_RULES の label と一致させる(収録済みかの判定に使う)。otherDomestic と international は /schedule の一覧にだけ出す。otherDomestic で category を持つ行も結果を収録していて、/schedule に大会ページへのリンクが出る(併催の大会と、年1回手で取り込むインターハイ)。年度が替わったら season・nextSeasonNote と3つの配列をまとめて入れ替える(JARA は年度が替わると /race/current/ の各大会ページを /race/<年>/ へ移すので、url も入れ替えになる)。",
+  "_comment": "年度の大会日程。日本ローイング協会の大会日程ページ(source)から scripts/jara/update_schedule.py が作る(.github/workflows/update-schedule.yml が週1回確かめ、変わっていたら更新案を Issue で知らせる)。competitions は当サイトが結果を収録している全日本級の大会で、ホームの「次の大会」帯と記事の日程表が読む。category は lib/results-core.ts の COMPETITION_CATEGORY_RULES の label と一致させる(収録済みかの判定に使う)。otherDomestic と international は /schedule の一覧にだけ出す。otherDomestic で category を持つ行も結果を収録していて、/schedule に大会ページへのリンクが出る(併催の大会と、年1回手で取り込むインターハイ)。alias・category・guide は協会のページに無いので手で書く(年度が替わっても、回数と年を除いた大会名で引き継ぐ)。previousCompetitions は前の年度の competitions で、年度が替わったときに自動で残る。",
   "source": "https://www.jara.or.jp/race/current/",
-  "updatedAt": "2026-11-19",
+  "updatedAt": "2026-12-28",
   "season": 2026,
   "nextSeasonNote": "2027年度の日程は、日本ローイング協会の発表後に掲載します。",
   "competitions": [
@@ -83,7 +83,8 @@
       "start": "2026-08-10",
       "end": "2026-08-13",
       "area": "滋賀県大津市",
-      "course": "関西みらいローイングセンター"
+      "course": "関西みらいローイングセンター",
+      "url": "https://www.jara.or.jp/race/current/2026interhigh.html"
     },
     {
       "name": "第66回オックスフォード盾レガッタ",
@@ -131,12 +132,47 @@
     }
   ],
   "international": [
-    { "name": "ローイングワールドカップⅠ", "start": "2026-05-29", "end": "2026-05-31", "area": "スペイン・セビリア" },
-    { "name": "ローイングワールドカップⅡ", "start": "2026-06-12", "end": "2026-06-14", "area": "ブルガリア・プロブディブ" },
-    { "name": "ローイングワールドカップⅢ", "start": "2026-06-26", "end": "2026-06-28", "area": "スイス・ルツェルン" },
-    { "name": "U23ローイング世界選手権", "start": "2026-07-22", "end": "2026-07-26", "area": "ドイツ・ディユイスブルグ" },
-    { "name": "U19ローイング世界選手権", "start": "2026-08-06", "end": "2026-08-09", "area": "ブルガリア・プロブディブ" },
-    { "name": "世界ローイング選手権", "start": "2026-08-23", "end": "2026-08-30", "area": "オランダ・アムステルダム" },
-    { "name": "アジア競技大会", "start": "2026-09-20", "end": "2026-09-25", "area": "日本・長良川国際レガッタコース" }
+    {
+      "name": "ローイングワールドカップⅠ",
+      "start": "2026-05-29",
+      "end": "2026-05-31",
+      "area": "スペイン・セビリア"
+    },
+    {
+      "name": "ローイングワールドカップⅡ",
+      "start": "2026-06-12",
+      "end": "2026-06-14",
+      "area": "ブルガリア・プロブディブ"
+    },
+    {
+      "name": "ローイングワールドカップⅢ",
+      "start": "2026-06-26",
+      "end": "2026-06-28",
+      "area": "スイス・ルツェルン"
+    },
+    {
+      "name": "U23ローイング世界選手権",
+      "start": "2026-07-22",
+      "end": "2026-07-26",
+      "area": "ドイツ・ディユイスブルグ"
+    },
+    {
+      "name": "U19ローイング世界選手権",
+      "start": "2026-08-06",
+      "end": "2026-08-09",
+      "area": "ブルガリア・プロブディブ"
+    },
+    {
+      "name": "世界ローイング選手権",
+      "start": "2026-08-23",
+      "end": "2026-08-30",
+      "area": "オランダ・アムステルダム"
+    },
+    {
+      "name": "アジア競技大会",
+      "start": "2026-09-20",
+      "end": "2026-09-25",
+      "area": "日本・長良川国際レガッタコース"
+    }
   ]
 }

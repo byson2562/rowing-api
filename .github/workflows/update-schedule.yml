@@ -1,0 +1,102 @@
+name: Update JARA schedule
+
+# 日本ローイング協会の大会日程ページを週1回確かめ、frontend/data/schedule.json と違っていたら
+# 更新案をブランチに置いて Issue で知らせる。main には直接入れない(日程は取り込みの頻度や
+# 結果記事の自動作成も決めるので、人が見てからマージする)。
+# 読み取りと差分は scripts/jara/update_schedule.py、Issue は .github/scripts/propose_schedule.sh。
+on:
+  schedule:
+    - cron: "0 0 * * 1" # 月曜 9:00 JST(GitHub の混雑で数時間遅れることがある)
+  workflow_dispatch:
+
+concurrency:
+  group: update-schedule
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  BRANCH: automation/jara-schedule
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Test the reader
+        run: python3 -m unittest discover -s scripts/jara/test
+
+      # 表を読めなければここで失敗する(ページの作りが変わったことを失敗の通知で知る)
+      - name: Compare with the JARA page
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          digest="$(python3 scripts/jara/update_schedule.py --today "$(TZ=Asia/Tokyo date +%F)" --report "${RUNNER_TEMP}/report.md")"
+          propose="true"
+          if [[ "${digest}" == "unchanged" ]]; then
+            echo "日程は変わっていません。" | tee -a "${GITHUB_STEP_SUMMARY}"
+            propose="false"
+          else
+            cat "${RUNNER_TEMP}/report.md" | tee -a "${GITHUB_STEP_SUMMARY}"
+            bodies="$(gh issue list --state all --limit 200 --json body --jq '.[].body')"
+            if grep -Fq "schedule-digest:${digest}" <<< "${bodies}"; then
+              echo "同じ中身の更新案は通知済みです。" | tee -a "${GITHUB_STEP_SUMMARY}"
+              propose="false"
+            fi
+          fi
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+          echo "propose=${propose}" >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/setup-node@v4
+        if: steps.compare.outputs.propose == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # 通らなくても更新案は知らせる(手直しが要ることを Issue に書く)
+      - name: Check the site with the new schedule
+        id: check
+        if: steps.compare.outputs.propose == 'true'
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          npm ci
+          npm test
+          npm run build
+
+      - name: Push the proposal
+        if: steps.compare.outputs.propose == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "${BRANCH}"
+          git add frontend/data/schedule.json
+          git commit -m "chore: update the JARA schedule"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+
+      - name: Notify with an issue
+        if: steps.compare.outputs.propose == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: ${{ steps.check.outcome }}
+          DIGEST: ${{ steps.compare.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [[ "${CHECK}" != "success" ]]; then
+            {
+              echo "**この日程ではサイトのテストかビルドが通りません。マージする前に手直しが必要です**([実行記録](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}))。"
+              echo
+            } >> "${RUNNER_TEMP}/report.md"
+          fi
+          .github/scripts/propose_schedule.sh "${RUNNER_TEMP}/report.md" "${DIGEST}" "${BRANCH}"

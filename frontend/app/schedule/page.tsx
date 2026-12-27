@@ -150,7 +150,7 @@ export default async function SchedulePage() {
             </thead>
             <tbody>
               {domestic.map((row) => (
-                <tr key={row.name}>
+                <tr key={`${row.name}-${row.start}`}>
                   <td className="cell-sub">{formatDateRange(row.start, row.end)}</td>
                   <td className={`cell-main ${wrapCell}`}>
                     <EventName row={row} />
@@ -184,7 +184,7 @@ export default async function SchedulePage() {
             </thead>
             <tbody>
               {international.map((row) => (
-                <tr key={row.name}>
+                <tr key={`${row.name}-${row.start}`}>
                   <td className="cell-sub">{formatDateRange(row.start, row.end)}</td>
                   <td className={`cell-main ${wrapCell}`}>
                     <EventName row={row} />
