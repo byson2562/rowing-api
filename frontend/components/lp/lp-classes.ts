@@ -49,6 +49,13 @@ export const lpFactLabel = "m-0 text-[16px] font-bold leading-[1.5] text-rn-text
 export const lpFactBody = "mb-0 mt-2 text-[15px] leading-[1.85] text-rn-text-body";
 export const lpFactList = "mb-0 mt-2 list-disc pl-[18px] text-[15px] leading-[1.9] text-rn-text-body";
 
+// ---- 更新履歴(月+1行。行は灰のヘアラインで区切り、スマホは月の下に積む) ----
+export const lpReleaseList = "m-0 list-none border-t border-rn-border-strong p-0";
+export const lpReleaseItem = "flex gap-x-6 border-b border-rn-border py-3 max-[640px]:flex-col max-[640px]:gap-y-0.5";
+export const lpReleaseMonth =
+  "flex-[0_0_88px] text-[13px] leading-[1.9] text-rn-meta [font-variant-numeric:tabular-nums] max-[640px]:flex-none";
+export const lpReleaseLink = "text-[15px] leading-[1.7] text-rn-text underline hover:no-underline";
+
 // ---- ヒーロー内の小物 ----
 export const lpKicker = "m-0 text-[13px] font-normal leading-[1.6] text-rn-meta";
 export const lpH1Line = "inline-block";

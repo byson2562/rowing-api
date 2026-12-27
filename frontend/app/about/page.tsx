@@ -14,8 +14,13 @@ import {
   lpFactGrid,
   lpFactLabel,
   lpFactList,
-  lpH1Line
+  lpH1Line,
+  lpReleaseItem,
+  lpReleaseLink,
+  lpReleaseList,
+  lpReleaseMonth
 } from "../../components/lp/lp-classes";
+import { RELEASES, RELEASES_SHOWN, releaseMonthLabel } from "../../lib/releases";
 import { getDatasetSummary } from "../../lib/results-data";
 import { ogImages } from "../../lib/og-image";
 import { FIXED_OG } from "../../lib/og-targets";
@@ -121,6 +126,22 @@ export default async function AboutPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section aria-labelledby="about-releases-heading">
+        <h2 id="about-releases-heading" className="lp-section-title">更新履歴</h2>
+        <ul className={lpReleaseList}>
+          {RELEASES.slice(0, RELEASES_SHOWN).map((release) => (
+            <li key={release.text} className={lpReleaseItem}>
+              <time dateTime={release.month} className={lpReleaseMonth}>
+                {releaseMonthLabel(release.month)}
+              </time>
+              <Link href={release.href} className={lpReleaseLink}>
+                {release.text}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="lp-author-heading">

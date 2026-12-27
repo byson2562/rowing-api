@@ -81,11 +81,12 @@ description: 収録している全日本級4大会(大学・新人・社会人�
 
 ## 5. 公開する
 
-1. `tasks/todo.md` に「<大会名>の結果記事を公開(日付)」の節を足す(作った内容、レビューの各回の判定、検証結果、見送った点)。
-2. 記事・`frontend/lib/articles.ts`・`frontend/lib/og-targets.ts`・`tasks/todo.md` だけをパス指定で `git add` し、1つのコミットにする。メッセージは英語の Conventional Commits(例: `feat(articles): publish the 2027 全日本社会人選手権 results`)で、最後に空行をはさんで `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` を付ける。
-3. `git pull --rebase origin main`(取り込みの bot のコミットと競合しないように)してから `git push origin HEAD:main`。
+1. `frontend/lib/releases.ts` の `RELEASES` の先頭に「第◯回<大会名>の結果を収録」を1行足す(月は大会の月、リンク先は今回の記事)。/about の更新履歴に出る。
+2. `tasks/todo.md` に「<大会名>の結果記事を公開(日付)」の節を足す(作った内容、レビューの各回の判定、検証結果、見送った点)。
+3. 記事・`frontend/lib/articles.ts`・`frontend/lib/og-targets.ts`・`frontend/lib/releases.ts`・`tasks/todo.md` だけをパス指定で `git add` し、1つのコミットにする。メッセージは英語の Conventional Commits(例: `feat(articles): publish the 2027 全日本社会人選手権 results`)で、最後に空行をはさんで `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` を付ける。
+4. `git pull --rebase origin main`(取り込みの bot のコミットと競合しないように)してから `git push origin HEAD:main`。
    - main への push が権限などで拒否されたら、同じコミットを `claude/results-article-<slug>-<YYYYMMDDHHMM>` に push し、`gh` が使えれば PR を作る。拒否されたことと、ブランチ名(または PR の URL)を報告する。
-4. main に入ったら deploy-cloudflare が走る(`frontend/**` の変更)。`gh` が使えれば run の完了を待ち、使えなければ `curl -s -o /dev/null -w '%{http_code}' https://regattanavi.jp/articles/<slug>` が 200 になるまで1分おきに最大20分確かめる。ガイドのある大会では、本番のガイドから記事へリンクされていることも確かめる。`gh` も regattanavi.jp への接続も使えないときは、本番を確かめられなかったことを報告に書く(push までできていれば失敗扱いにしない)。
+5. main に入ったら deploy-cloudflare が走る(`frontend/**` の変更)。`gh` が使えれば run の完了を待ち、使えなければ `curl -s -o /dev/null -w '%{http_code}' https://regattanavi.jp/articles/<slug>` が 200 になるまで1分おきに最大20分確かめる。ガイドのある大会では、本番のガイドから記事へリンクされていることも確かめる。`gh` も regattanavi.jp への接続も使えないときは、本番を確かめられなかったことを報告に書く(push までできていれば失敗扱いにしない)。
 
 ## クラウドの routine で動くときの注意
 
