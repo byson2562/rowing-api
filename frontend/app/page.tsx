@@ -46,9 +46,6 @@ export const metadata: Metadata = {
 const pageTitle = "m-0 text-[24px] font-bold leading-[1.4] text-rn-text [text-wrap:balance] max-[640px]:text-[22px]";
 const datasetMeta = "mt-2 mb-0 text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 const textLink = "text-rn-text underline hover:no-underline";
-// スマホでも押せる高さ(40px)を確保した1行リンク
-const searchHint = "mb-0 mt-2 text-[14px] leading-[1.6] text-rn-meta";
-const searchHintLink = `${textLink} inline-flex min-h-10 items-center`;
 // 「次の大会」の帯。箱にせず、上下のヘアラインで区切る1行(docs/design-rules.md §6「次の大会」)
 const nextStrip =
   "mt-8 flex flex-wrap items-baseline gap-x-4 gap-y-1.5 border-t border-rn-border-strong py-3.5 text-[14px] leading-[1.6]";
@@ -56,21 +53,18 @@ const nextLabel = "shrink-0 font-bold text-rn-text";
 const nextName = "font-medium text-rn-text";
 const nextMeta = "text-rn-meta [font-variant-numeric:tabular-nums]";
 const nextLink = "text-rn-text underline hover:no-underline";
-// データの入口。PC 4列・それ以下 2列(スマホで縦に長くしないため、1列に積まない)。
-// 入口と下の一覧は同じ4分割の格子に載せる(一覧は2列で、右の列の左端が入口の3つ目とそろう)。
-// 列の間は gap でなく各項目の右余白(40px)で取り、入口の下罫線を1本につなぐ
-const dataIndex = "m-0 grid list-none grid-cols-2 border-t border-rn-border-strong p-0 lg:grid-cols-4";
+// データの入口。「最近収録した大会」と同じ見出し+下罫線の行にし、左の列(優勝クルーの下)に置く。
+// 行ごと押せる。タブレット以上は2列、スマホは1列
+const dataIndex = "m-0 grid list-none grid-cols-1 gap-x-10 p-0 sm:grid-cols-2";
 const dataItem = "border-b border-rn-border";
-const dataLink = "flex min-h-10 flex-col gap-1 py-4 pr-10 text-rn-text no-underline hover:underline max-[640px]:py-3 max-[640px]:pr-3";
-const dataName = "text-[18px] font-bold leading-[1.5]";
-const dataMeta = "text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
+const dataLink = "flex min-h-10 items-baseline justify-between gap-4 py-3.5 text-rn-text no-underline hover:underline";
+const dataName = "shrink-0 text-[15px] font-medium leading-[1.6]";
+const dataMeta = "text-right text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 // 最新の大会の種目別の優勝クルー。ホームで「何のサイトか」を中身で見せる
-// 入口と同じ4分割の格子に載せ、表は3つ分、通算の優勝回数の図は4つ目の幅にそろえる
+// 4分割の格子で、左3つ分に優勝クルーと入口、4つ目に通算の優勝回数の図。スマホは 優勝クルー → 入口 → 図 の順に積む
 const latestGrid = "mt-8 grid grid-cols-1 gap-y-12 lg:grid-cols-4";
-const latestBody = "max-w-[800px] lg:col-span-3 lg:pr-10";
-// スマホは 優勝クルー → 入口 → 図 の順に積む。PC は図を優勝クルーの右(1段目)に置き、入口を2段目に全幅で敷く
-const dataBlock = "lg:col-span-4 lg:row-start-2";
-const goldsFigure = "m-0 max-w-[800px] lg:col-start-4 lg:row-start-1";
+const leadColumn = "flex max-w-[800px] flex-col gap-y-10 lg:col-span-3 lg:pr-10";
+const goldsFigure = "m-0 max-w-[800px]";
 const goldsGroups = "grid grid-cols-1 gap-x-10 gap-y-6 sm:max-lg:grid-cols-2";
 const latestEyebrow = "m-0 text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 const latestTitle = "mt-1 mb-4 text-[24px] font-bold leading-[1.45] text-rn-text max-[640px]:text-[20px]";
@@ -92,7 +86,7 @@ const listHead = "flex items-baseline justify-between gap-4";
 const listHeading = "m-0 text-[18px] font-bold leading-[1.5] text-rn-text";
 const listMore = `${textLink} inline-flex min-h-10 shrink-0 items-center text-[13px] leading-[1.6]`;
 const list = "m-0 list-none p-0";
-// PC・タブレットは題名の右に日付や件数。スマホは題名が折り返して右の値とぶつかるので、題名の下に積む(入口と同じ形)
+// PC・タブレットは題名の右に日付や件数。スマホは題名が折り返して右の値とぶつかるので、題名の下に積む
 const listItem =
   "flex items-baseline justify-between gap-4 border-b border-rn-border py-3.5 max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-0.5";
 const listLink = "text-[15px] leading-[1.6] text-rn-text no-underline hover:underline";
@@ -154,7 +148,8 @@ export default async function HomePage() {
     { href: "/results", name: "大会結果", meta: `${summary.minYear}〜${summary.maxYear}年・${competitionCount}大会` },
     { href: "/records", name: "歴代記録", meta: `${recordEvents.length}種目の最速タイム` },
     { href: "/organizations", name: "団体別", meta: `${organizations.length}団体の成績` },
-    { href: "/athletes", name: "選手別", meta: `シングルスカルの${athleteCount}名` }
+    { href: "/athletes", name: "選手別", meta: `シングルスカルの${athleteCount}名` },
+    { href: "/search", name: "記録検索", meta: "大会・種目・団体で絞り込む" }
   ];
 
   // 記事は更新日(無ければ公開日)の新しい順に4本
@@ -244,33 +239,36 @@ export default async function HomePage() {
       {stripFirst ? competitionStrip : null}
 
       <div className={latestGrid}>
-        {latest && latestChampions.length > 0 ? (
-          <section className={latestBody} aria-labelledby="latest-champions">
-            <p className={latestEyebrow}>
-              <span className="max-[640px]:block">最新の大会の優勝クルー</span>
-              <span className="max-[640px]:hidden"> · </span>
-              {latest.year}年{formatDateRange(latest.scheduled.start, latest.scheduled.end)} ·{" "}
-              {latest.scheduled.venue}
-            </p>
-            <h2 id="latest-champions" className={latestTitle}>
-              <Link href={latestPath} className={latestTitleLink}>
-                {editionParts(splitCompetitionName(latest.competition).main).map((part) => (
-                  <span key={part} className={noBreak}>
-                    {part}
-                  </span>
-                ))}
-              </Link>
+        <div className={leadColumn}>
+          {latest && latestChampions.length > 0 ? (
+            <section aria-labelledby="latest-champions">
+              <p className={latestEyebrow}>
+                <span className="max-[640px]:block">最新の大会の優勝クルー</span>
+                <span className="max-[640px]:hidden"> · </span>
+                {latest.year}年{formatDateRange(latest.scheduled.start, latest.scheduled.end)} ·{" "}
+                {latest.scheduled.venue}
+              </p>
+              <h2 id="latest-champions" className={latestTitle}>
+                <Link href={latestPath} className={latestTitleLink}>
+                  {editionParts(splitCompetitionName(latest.competition).main).map((part) => (
+                    <span key={part} className={noBreak}>
+                      {part}
+                    </span>
+                  ))}
+                </Link>
+              </h2>
+              <ChampionsTable rows={latestChampions} caption={`${latest.year}年 ${latest.competition} 種目別の優勝クルー`} />
+              <p className={latestMore}>
+                <Link href={latestPath} className={latestMoreLink}>
+                  全種目の着順を見る
+                </Link>
+              </p>
+            </section>
+          ) : null}
+          <nav aria-labelledby="data-index">
+            <h2 id="data-index" className={listHeading}>
+              データを探す
             </h2>
-            <ChampionsTable rows={latestChampions} caption={`${latest.year}年 ${latest.competition} 種目別の優勝クルー`} />
-            <p className={latestMore}>
-              <Link href={latestPath} className={latestMoreLink}>
-                全種目の着順を見る
-              </Link>
-            </p>
-          </section>
-        ) : null}
-        <div className={dataBlock}>
-          <nav aria-label="データの一覧">
             <ul className={dataIndex}>
               {dataEntries.map((entry) => (
                 <li key={entry.href} className={dataItem}>
@@ -282,13 +280,6 @@ export default async function HomePage() {
               ))}
             </ul>
           </nav>
-          <p className={searchHint}>
-            条件を組み合わせて探すときは
-            <Link href="/search" className={searchHintLink}>
-              記録検索
-            </Link>
-            へ
-          </p>
         </div>
         <figure className={goldsFigure}>
           <figcaption>
