@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { sx } from "../components/search/search-classes";
-import { MedalBars, MedalLegend } from "../components/results/medal-figures";
+import { MedalBars } from "../components/results/medal-figures";
 import * as rc from "../components/results/results-classes";
-import { topMedalOrganizations } from "../lib/medals";
+import { rankWinners } from "../lib/medals";
 import {
   allResults,
   availableYears,
@@ -188,16 +188,16 @@ export default function SearchPage() {
   const results: Result[] = payload.data;
   const pagination: Pagination = payload.pagination;
 
-  // 団体別のメダル数(男女別)。男女は数の開きが大きいので、棒の物差しもそれぞれのいちばん長い棒に合わせる
-  const medalGroups = useMemo(
+  // 団体別の優勝回数(男女別)。男女は数の開きが大きいので、棒の物差しもそれぞれの1位に合わせる
+  const winnerGroups = useMemo(
     () =>
       ["男子", "女子"]
         .map((sex) => {
-          const { top, tied } = topMedalOrganizations(
+          const { top, tied } = rankWinners(
             filtered.filter((row) => row.event_name.includes(sex)),
             8
           );
-          return { sex, rows: top, tied, max: Math.max(1, ...top.map((row) => row.gold + row.others)) };
+          return { sex, rows: top, tied, max: top[0]?.gold ?? 1 };
         })
         .filter((group) => group.rows.length > 0),
     [filtered]
@@ -869,37 +869,34 @@ export default function SearchPage() {
           aria-expanded={chartsExpanded}
           onClick={() => setChartsExpanded((prev) => !prev)}
         >
-          {chartsExpanded ? "グラフを閉じる ▲" : "グラフを見る（男女別のメダル数） ▼"}
+          {chartsExpanded ? "グラフを閉じる ▲" : "グラフを見る（男女別の優勝回数） ▼"}
         </button>
       </div>
 
       <figure
-        className={`${sx.medalChart}${isRefreshing ? " opacity-70" : ""}${chartsExpanded ? "" : " max-[768px]:hidden"}`}
+        className={`${sx.winnerChart}${isRefreshing ? " opacity-70" : ""}${chartsExpanded ? "" : " max-[768px]:hidden"}`}
         data-ga-event="chart_interaction"
-        data-ga-label="organization_medals_chart"
+        data-ga-label="organization_golds_chart"
         data-ga-location="/"
       >
         <figcaption>
-          <h2 className={`m-0 ${rc.figureTitle}`}>団体別のメダル数</h2>
-          <span className={`block ${rc.figureSub}`}>Final Aの1〜3位。優勝の多い順に上位8団体</span>
+          <h2 className={`m-0 ${rc.figureTitle}`}>団体別の優勝回数</h2>
+          <span className={`block ${rc.figureSub}`}>Final Aの1位。上位8団体</span>
         </figcaption>
-        {medalGroups.length > 0 ? (
-          <>
-            <MedalLegend />
-            <div className={medalGroups.length > 1 ? sx.medalChartGroups : sx.medalChartSingle}>
-              {medalGroups.map((group) => (
-                <div key={group.sex}>
-                  <p className={rc.medalGroupTitle}>{group.sex}</p>
-                  <MedalBars rows={group.rows} max={group.max} />
-                  {group.tied > 0 ? (
-                    <p className={sx.chartTiedNote}>8番目と同じ成績の団体が、ほかに{group.tied}ある</p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </>
+        {winnerGroups.length > 0 ? (
+          <div className={winnerGroups.length > 1 ? sx.winnerChartGroups : sx.winnerChartSingle}>
+            {winnerGroups.map((group) => (
+              <div key={group.sex}>
+                <p className={rc.medalGroupTitle}>{group.sex}</p>
+                <MedalBars rows={group.rows} max={group.max} goldOnly />
+                {group.tied > 0 ? (
+                  <p className={sx.chartTiedNote}>8番目と同じ回数の団体が、ほかに{group.tied}ある</p>
+                ) : null}
+              </div>
+            ))}
+          </div>
         ) : loading ? null : (
-          <p className={sx.chartEmpty}>この条件では、Final Aで3位以内に入った記録がありません。</p>
+          <p className={sx.chartEmpty}>この条件では、優勝の記録がありません。</p>
         )}
         {loading ? (
           <div className={dataset === null ? sx.chartLoadingInitial : sx.chartLoading} role="status" aria-live="polite">

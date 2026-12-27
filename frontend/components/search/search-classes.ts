@@ -99,11 +99,11 @@ export const sx = {
   chartsToggle:
     "w-full cursor-pointer border-x-0 border-y border-rn-border bg-white px-0 py-3 text-left text-[14px] font-medium " +
     "leading-[1.5] text-rn-text hover:underline",
-  medalChart:
+  winnerChart:
     "relative m-0 mt-10 border-t border-rn-border-strong pt-4 " +
     "transition-opacity duration-200 motion-reduce:transition-none",
-  medalChartGroups: `mt-4 ${medalGroups}`,
-  medalChartSingle: "mt-4 max-w-[760px]",
+  winnerChartGroups: medalGroups,
+  winnerChartSingle: "max-w-[760px]",
   chartTiedNote: "mt-2 mb-0 text-[12px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]",
   chartEmpty: "m-0 text-[14px] leading-[1.6] text-rn-text",
   chartLoading: chartLoadingBase + "pointer-events-none absolute inset-0 bg-[rgba(255,255,255,0.6)]",
