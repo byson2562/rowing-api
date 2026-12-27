@@ -2,8 +2,9 @@ name: Update JARA Results
 
 on:
   schedule:
-    # 毎時実行するが、大会期間(frontend/data/schedule.json の会期+翌日と .github/race-windows.json)の外では
-    # 12:00 UTC(21:00 JST)の回以外はすぐ終了する
+    # 毎時の設定だが、GitHub の混雑で間引かれ、実際に動くのは2〜6時間おき。
+    # - 大会期間中(frontend/data/schedule.json の会期+翌日と .github/race-windows.json)は、動いた回すべてで取り込む
+    # - 期間外は週1回、月曜(JST)になって最初に動いた回だけ取り込み、ほかはすぐ終了する
     - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
@@ -40,17 +41,18 @@ jobs:
 
       - name: Decide whether to run
         id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           now_date="$(TZ=Asia/Tokyo date +%F)"
-          now_hour="$(date -u +%H)"
           in_window="$(python3 .github/scripts/in_race_window.py "${now_date}")"
-          # 手動実行は常に走らせる。大会期間中は毎時、期間外は12:00 UTC(21:00 JST)の回だけ。
+          # 手動実行は常に走らせる。大会期間中も毎回、期間外は週1回だけ。
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             run="true"
           elif [[ "${in_window}" == "true" ]]; then
             run="true"
-          elif [[ "${now_hour}" == "12" ]]; then
+          elif [[ "$(.github/scripts/weekly_import_done.sh)" == "false" ]]; then
             run="true"
           else
             run="false"

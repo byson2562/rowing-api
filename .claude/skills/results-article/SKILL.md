@@ -8,7 +8,7 @@ description: 収録している全日本級4大会(大学・新人・社会人�
 大会の決勝結果がリポジトリに取り込まれたら、その大会の年別の結果記事を1本作り、本番(https://regattanavi.jp)に出す。ユーザーは main への push まで自動で行うことを承認済み(2026-10-26)。
 
 前提:
-- 結果データは GitHub Actions「Update JARA Results」が取り込む。大会期間中(`.github/scripts/in_race_window.py` が true を返す日)は毎時取り込み、main に直接コミットしてから deploy-cloudflare を起動する。
+- 結果データは GitHub Actions「Update JARA Results」が取り込む。大会期間中(`.github/scripts/in_race_window.py` が true を返す日)は2〜6時間おきに取り込み、main に直接コミットしてから deploy-cloudflare を起動する。
 - 大会の最終日から2日後まで(`in_race_window.py --finals`)は、取り込みのコミットのあとに `.github/scripts/fire_results_routine.sh` がクラウドの routine「rowing-api: 大会の結果記事を作って公開」(`trig_01LWyBVwgxu83kkJ3nmsMoyM`)を API トリガーで起動する。トークンは GitHub の Secret `CLAUDE_ROUTINE_TOKEN`。手で起動し直すときは Actions の「Fire results-article routine」を実行する。routine を起動できる GitHub イベントは PR・リリース・Issue だけで、push では起動できない(2026-10-26 に確認)。
 - 大会の日程は `frontend/data/schedule.json`(JARA の大会日程から手で転記)。ここに無い大会は扱わない。
 - 作業の前に `AGENTS.md` と `tasks/lessons.md` を読む。記事の書き方は `.claude/skills/article-review/SKILL.md` の「記事の方針」がすべての前提。
@@ -45,7 +45,7 @@ description: 収録している全日本級4大会(大学・新人・社会人�
 1. `frontend/data/results/<年>.json` から、`competition_name` が対象大会に当たり(`COMPETITION_CATEGORY_RULES` のキーワード)、`final_group` が `Final A` の行を取り出す。
 2. 今年行われた Final A の種目を、JARA の大会ページ(`schedule.json` の `url`)からたどれる競漕日程・結果ページで確かめる。種目は年ごとに入れ替わるので、前年の種目一覧を正にしない。
 3. 今年行われた Final A の全種目に、データ上で rank 1 と rank 2 があればそろっている。そろっていなければ、JARA の結果ページに出ているかを見る。
-   - JARA に出ているのにリポジトリに無いときは、取り込みの次の回を待つ(大会期間中は毎時)。ロックを解除して終了する。
+   - JARA に出ているのにリポジトリに無いときは、取り込みの次の回を待つ(大会期間中は2〜6時間おき)。ロックを解除して終了する。
    - JARA にも無いときは、ロックを解除して終了する(次の取り込みで起動される)。
    - `end` の2日後になってもそろわないときは、何がそろわないかを報告して終了する。
 4. JARA に届かないとき(ネットワークの制限など)は、前年の同じ大会の Final A 種目のうち、今年のデータに Final B 以上の行がある種目を「今年行われた種目」とみなす。この代わりの判定を使ったことを報告に書く。

@@ -34,7 +34,8 @@ docker run --rm \
 
 ## GitHub Actions
 
-`Update JARA Results` は毎日21:00（日本時間）に当年度を確認し、差分がある場合だけ
+`Update JARA Results` は大会期間中は2〜6時間おきに取り込み、差分を main へ直接コミットします。
+期間外は週1回、月曜（日本時間）の最初の定期実行で当年度を確認し、差分がある場合だけ
 `automation/jara-results-<年度>` ブランチのPull Requestを作成または更新します。
 
 リポジトリの `Settings > Actions > General > Workflow permissions` で、
