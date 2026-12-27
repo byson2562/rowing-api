@@ -21,7 +21,7 @@ export function MedalLegend() {
   );
 }
 
-// 団体ごとの横棒。1行 = 団体名+数 / 棒。数は優勝(棒の青い部分)と総数(棒全体の長さ)。max は棒が端まで届く数(物差しの決め方は docs/design-rules.md §6「図」)。
+// 団体ごとの横棒。1行 = 団体名+数 / 棒。max は棒が端まで届く数(物差しの決め方は docs/design-rules.md §6「図」)。
 // goldOnly は優勝回数だけの図(2〜3位を出さない)
 export function MedalBars({ rows, max, goldOnly = false }: { rows: OrganizationMedals[]; max: number; goldOnly?: boolean }) {
   return (
@@ -38,7 +38,7 @@ export function MedalBars({ rows, max, goldOnly = false }: { rows: OrganizationM
               ) : (
                 <>
                   {row.gold > 0 ? <b className="font-bold text-rn-text">優勝{row.gold}</b> : null}
-                  <span>総数{row.gold + row.others}</span>
+                  {row.others > 0 ? <span>2〜3位{row.others}</span> : null}
                 </>
               )}
             </span>
