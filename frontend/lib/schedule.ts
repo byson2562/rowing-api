@@ -88,6 +88,19 @@ export function pickFeaturedCompetition(
   return null;
 }
 
+/** 終わった大会のうち、結果を収録済みで最後に終わった1件。該当なしは null */
+export function pickLatestFinished(
+  competitions: ScheduledCompetition[],
+  today: string,
+  hasResults: (competition: ScheduledCompetition) => boolean
+): ScheduledCompetition | null {
+  return (
+    [...competitions]
+      .filter((c) => c.end < today && hasResults(c))
+      .sort((a, b) => b.end.localeCompare(a.end))[0] ?? null
+  );
+}
+
 /** 収録データに、その大会(同じ年・同じカテゴリ)の結果があるか */
 export async function hasRecordedResults(competition: ScheduledCompetition): Promise<boolean> {
   const year = Number(competition.start.slice(0, 4));
@@ -101,6 +114,24 @@ export async function featuredCompetition(now: Date = new Date()): Promise<Featu
   const recorded = new Map<string, boolean>();
   for (const c of schedule.competitions) recorded.set(c.name, await hasRecordedResults(c));
   return pickFeaturedCompetition(schedule.competitions, today, (c) => recorded.get(c.name) ?? false);
+}
+
+/**
+ * ホーム用: ビルド時の今日で、最後に終わった収録済みの大会と、収録データ上の大会名(併催名を含む)。
+ * 取り込みの順ではなく日程で決める(過去年の大会を後から取り込んでも「最新」がずれない)
+ */
+export async function latestFinishedCompetition(
+  now: Date = new Date()
+): Promise<{ scheduled: ScheduledCompetition; year: number; competition: string } | null> {
+  const today = todayInTokyo(now);
+  const recorded = new Map<string, boolean>();
+  for (const c of schedule.competitions) recorded.set(c.name, await hasRecordedResults(c));
+  const latest = pickLatestFinished(schedule.competitions, today, (c) => recorded.get(c.name) ?? false);
+  if (!latest) return null;
+  const year = Number(latest.start.slice(0, 4));
+  const rows = await allResults({ year: String(year) }, { includeShortCourse: true });
+  const competition = rows.find((row) => competitionCategoryOf(row.competition_name) === latest.category)?.competition_name;
+  return competition ? { scheduled: latest, year, competition } : null;
 }
 
 /**

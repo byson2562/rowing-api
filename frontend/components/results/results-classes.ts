@@ -60,3 +60,23 @@ export const figureNote = "mt-4 mb-0 text-[12px] leading-[1.8] text-rn-meta";
 
 // 大会ページの h1(正式名の先頭セグメント)。.hero h1 と同じ 38px/1.4
 export const pageTitle = "mt-3.5 mb-0 text-[38px] font-bold leading-[1.4] tracking-normal text-rn-text max-[640px]:text-[28px]";
+
+// ---- 種目別の優勝クルーの表(大会ページの先頭とホームの最新大会) ----
+// PC は 種目 / 優勝クルー / タイム(/ 前年)の表。スマホは1行を「種目・タイム」と「クルー」の2段に積む。
+// グローバルの table { min-width: 980px; table-layout: fixed } を打ち消す
+export const championsTable =
+  "w-full min-w-0 border-collapse text-[14px] leading-[1.5] [font-variant-numeric:tabular-nums] [table-layout:auto] max-md:block";
+export const championsHead = "max-md:sr-only";
+export const championsTh = "px-0 py-2 pr-4 text-left last:pr-0";
+export const championsThTime = "px-0 py-2 pr-4 text-right";
+export const championsBody = "max-md:block";
+export const championsRow =
+  "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-baseline max-md:gap-x-3 max-md:border-b max-md:border-rn-border max-md:py-1.5";
+const championsCellBase = "px-0 py-2.5 pr-4 align-baseline max-md:border-0 max-md:p-0";
+export const championsEvent = `${championsCellBase} text-[14px] font-medium text-rn-text whitespace-nowrap max-md:whitespace-normal`;
+// スマホでも押せる高さ(40px)。PC は行の高さに任せる
+export const championsEventLink = "text-rn-text no-underline hover:underline max-md:inline-flex max-md:min-h-10 max-md:items-center";
+export const championsCrew = `${championsCellBase} max-md:col-span-2 max-md:pb-1.5`;
+export const championsTime = `${championsCellBase} whitespace-nowrap text-right font-bold text-rn-text max-md:col-start-2 max-md:row-start-1`;
+export const championsPrev = `${championsCellBase} pr-0 text-[13px] text-rn-meta max-md:col-span-2 max-md:pb-1.5 max-md:text-[12px]`;
+export const championsDefended = "ml-1.5 font-medium text-rn-text";

@@ -6,6 +6,7 @@ import {
   listDomesticSchedule,
   listInternationalSchedule,
   pickFeaturedCompetition,
+  pickLatestFinished,
   seasonInfo,
   todayInTokyo,
   type ScheduledCompetition,
@@ -56,6 +57,22 @@ describe("pickFeaturedCompetition", () => {
   it("次の大会が90日より先なら何も出さない", () => {
     expect(pickFeaturedCompetition(all, "2026-05-01", allRecorded)).toBeNull();
     expect(pickFeaturedCompetition(all, "2026-05-28", allRecorded)?.status).toBe("upcoming");
+  });
+});
+
+describe("pickLatestFinished", () => {
+  it("終わった大会のうち、最後に終わった収録済みの1件を返す", () => {
+    expect(pickLatestFinished(all, "2026-11-01", allRecorded)).toBe(freshman);
+    expect(pickLatestFinished(all, "2026-09-01", allRecorded)).toBe(univ);
+  });
+
+  it("開催中・未収録の大会は飛ばす", () => {
+    expect(pickLatestFinished(all, "2026-10-24", allRecorded)).toBe(univ);
+    expect(pickLatestFinished(all, "2026-11-01", (c) => c !== freshman)).toBe(univ);
+  });
+
+  it("終わった大会が無ければ null", () => {
+    expect(pickLatestFinished(all, "2026-08-01", allRecorded)).toBeNull();
   });
 });
 

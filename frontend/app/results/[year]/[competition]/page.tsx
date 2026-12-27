@@ -4,15 +4,13 @@ import { notFound } from "next/navigation";
 
 import { ShareXLink } from "../../../components/share-x-link";
 import ButtonLink from "../../../../components/ui/ButtonLink";
-import { GapBars, type ChampionRow } from "../../../../components/results/gap-bars";
+import { ChampionsTable, CrewCell, championRows } from "../../../../components/results/champions-table";
 import * as rc from "../../../../components/results/results-classes";
 import {
   availableYears,
   competitionsByRecency,
   getFilteredResults,
-  isAthleteRecord,
   isInterhighCompetition,
-  organizationSlug,
   previousYearWinners,
   sortForIndex,
   splitCompetitionName,
@@ -93,27 +91,6 @@ function gapText(row: ResultRecord, winner: ResultRecord | undefined): string {
   return `+${(row.time_seconds - winner.time_seconds).toFixed(2)}`;
 }
 
-function crewCell(row: ResultRecord) {
-  if (isAthleteRecord(row)) {
-    return (
-      <>
-        <Link href={`/athletes/${encodeURIComponent(row.crew_name)}`} className={rc.crewName}>
-          {row.crew_name}
-        </Link>
-        <span className={rc.crewOrg}> · {row.organization}</span>
-      </>
-    );
-  }
-  return (
-    <Link
-      href={`/organizations/${encodeURIComponent(organizationSlug(row.organization))}`}
-      className={rc.crewName}
-    >
-      {row.crew_name}
-    </Link>
-  );
-}
-
 export default async function CompetitionResultsPage(props: { params: Promise<Params> }) {
   const params = await props.params;
   const competition = decodeCompetition(params.competition);
@@ -140,27 +117,7 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
 
   const prevWinners = await previousYearWinners(yearNumber, competition);
   const competitionPath = `/results/${params.year}/${encodeURIComponent(competition)}`;
-  const champions: ChampionRow[] = eventNames.flatMap((eventName) => {
-    const list = rowsByEvent.get(eventName) ?? [];
-    const winner = list.find((row) => row.rank === 1);
-    if (!winner) return [];
-    const second = list.find((row) => row.rank === 2);
-    const gap =
-      second && second.time_seconds > 0 && winner.time_seconds > 0
-        ? second.time_seconds - winner.time_seconds
-        : null;
-    const prev = prevWinners?.get(eventName);
-    return [
-      {
-        eventName,
-        eventHref: `${competitionPath}/${encodeURIComponent(eventName)}`,
-        winner,
-        gap,
-        prev,
-        defended: Boolean(prev && prev.organization === winner.organization)
-      }
-    ];
-  });
+  const champions = championRows(finalARows, competitionPath, prevWinners);
   const defendedCount = champions.filter((c) => c.defended).length;
   const { main: shortName, coHosted } = splitCompetitionName(competition);
 
@@ -237,13 +194,16 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
 
         <figure id="champions" className={rc.figureRuled}>
           <figcaption>
-            <span className={`block ${rc.figureTitle}`}>優勝クルーと2位との差</span>
+            <span className={`block ${rc.figureTitle}`}>種目別の優勝クルー</span>
             <span className={`block ${rc.figureSub}`}>
-              Final A 1位。差が小さいほど接戦
-              {prevWinners ? `。前年の優勝${interhigh ? "校" : "団体"}も添えた` : ""}
+              Final A 1位{prevWinners ? `。前年の優勝${interhigh ? "校" : "団体"}も添えた` : ""}
             </span>
           </figcaption>
-          <GapBars rows={champions} showPrev={Boolean(prevWinners)} renderCrew={crewCell} />
+          <ChampionsTable
+            rows={champions}
+            caption={`${params.year}年 ${competition} 種目別の優勝クルー`}
+            prevLabel={prevWinners ? `前年の優勝${interhigh ? "校" : "団体"}` : undefined}
+          />
         </figure>
 
         <section id="events" className="static-section mt-14">
@@ -276,7 +236,9 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
                           <td className={rc.eventTdRank}>
                             <span className={rc.rankBadgeClass(row.rank)}>{row.rank}</span>
                           </td>
-                          <td className={rc.eventTd}>{crewCell(row)}</td>
+                          <td className={rc.eventTd}>
+                            <CrewCell row={row} />
+                          </td>
                           <td className={rc.eventTdTime}>{row.time_display}</td>
                           <td className={rc.eventTdGap}>{gapText(row, winner)}</td>
                         </tr>

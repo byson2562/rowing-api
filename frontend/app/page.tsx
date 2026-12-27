@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import LegacySearchRedirect from "../components/home/legacy-search-redirect";
+import { ChampionsTable, championRows } from "../components/results/champions-table";
 import { articles } from "../lib/articles";
 import { splitCompetitionName } from "../lib/results-core";
 import {
@@ -12,9 +13,10 @@ import {
   getFilteredResults,
   listAthleteResults,
   listOrganizations,
-  listRecordEventNames
+  listRecordEventNames,
+  sortForIndex
 } from "../lib/results-data";
-import { featuredCompetition, formatDateRange } from "../lib/schedule";
+import { featuredCompetition, formatDateRange, latestFinishedCompetition } from "../lib/schedule";
 import { siteUrl } from "../lib/site-url";
 import { ogImages } from "../lib/og-image";
 
@@ -60,6 +62,22 @@ const dataLink = "flex min-h-10 flex-col gap-1 py-4 pr-10 text-rn-text no-underl
 const dataName = "text-[18px] font-bold leading-[1.5]";
 const dataMeta = "text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 // 一覧は PC 2列・それ以下 1列。左の列だけ右余白を取り、右の列は版面の右端まで罫線を引く
+// 最新の大会の種目別の優勝クルー。ホームで「何のサイトか」を中身で見せる
+const latestSection = "mt-14";
+// 3列の表を全幅に広げると間延びするので、記事・大会ページと同じ 760px に収める
+const latestBody = "max-w-[760px]";
+const latestEyebrow = "m-0 text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
+const latestTitle = "mt-1 mb-4 text-[24px] font-bold leading-[1.45] text-rn-text max-[640px]:text-[20px]";
+const latestTitleLink = "text-rn-text no-underline hover:underline";
+// 大会名は「第67回」と本体の間でだけ折り返す(スマホで「新人ロ/ーイング」と切れないように)
+const noBreak = "inline-block";
+
+function editionParts(name: string): string[] {
+  const match = name.match(/^(第\d+回)(.+)$/);
+  return match ? [match[1], match[2]] : [name];
+}
+const latestMore = "mt-3 mb-0 text-[14px] leading-[1.6]";
+const latestMoreLink = "inline-flex min-h-10 items-center text-rn-text underline hover:no-underline";
 const listColumns = "mt-14 grid grid-cols-1 gap-y-10 lg:grid-cols-2";
 const listColumnLeft = "lg:pr-10";
 // 見出しの行。右端に一覧へのリンクを置く(行として並べると項目の1つに見えるため)
@@ -103,6 +121,14 @@ export default async function HomePage() {
   const featured = await featuredCompetition();
   const competitionCount = new Set((await allResults(undefined, { includeShortCourse: true })).map((row) => `${row.year}|${row.competition_name}`)).size;
   const recent = await buildRecentCompetitions();
+  const latest = await latestFinishedCompetition();
+  const latestPath = latest ? `/results/${latest.year}/${encodeURIComponent(latest.competition)}` : "";
+  const latestChampions = latest
+    ? championRows(
+        sortForIndex(await getFilteredResults({ year: String(latest.year), competition: latest.competition })),
+        latestPath
+      )
+    : [];
   const [recordEvents, organizations, athleteRows] = await Promise.all([
     listRecordEventNames(),
     listOrganizations(),
@@ -217,6 +243,32 @@ export default async function HomePage() {
             </a>
           )}
         </aside>
+      ) : null}
+
+      {latest && latestChampions.length > 0 ? (
+        <section className={latestSection} aria-labelledby="latest-champions">
+          <p className={latestEyebrow}>
+            最新の大会の優勝クルー · {latest.year}年{formatDateRange(latest.scheduled.start, latest.scheduled.end)} ·{" "}
+            {latest.scheduled.venue}
+          </p>
+          <h2 id="latest-champions" className={latestTitle}>
+            <Link href={latestPath} className={latestTitleLink}>
+              {editionParts(splitCompetitionName(latest.competition).main).map((part) => (
+                <span key={part} className={noBreak}>
+                  {part}
+                </span>
+              ))}
+            </Link>
+          </h2>
+          <div className={latestBody}>
+            <ChampionsTable rows={latestChampions} caption={`${latest.year}年 ${latest.competition} 種目別の優勝クルー`} />
+            <p className={latestMore}>
+              <Link href={latestPath} className={latestMoreLink}>
+                全種目の着順を見る
+              </Link>
+            </p>
+          </div>
+        </section>
       ) : null}
 
       <div className={listColumns}>
