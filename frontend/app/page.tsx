@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 };
 
 // ---- ホームのクラス(docs/design-rules.md §6: ホームの値はこのファイル冒頭に置く) ----
-// データベースが主役: 見出しの直下にデータの入口。記事は下の一覧に題名と日付だけ並べる。
+// データベースが主役: 見出しの直下に最新の大会の優勝クルー、その下にデータの入口。記事は下の一覧に題名と日付だけ並べる。
 // 箱を作らず、区切りは罫線(日経ビジュアルデータ寄り)。
 const pageTitle = "m-0 text-[24px] font-bold leading-[1.4] text-rn-text [text-wrap:balance] max-[640px]:text-[22px]";
 const datasetMeta = "mt-2 mb-0 text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
@@ -56,7 +56,7 @@ const nextLabel = "shrink-0 font-bold text-rn-text";
 const nextName = "font-medium text-rn-text";
 const nextMeta = "text-rn-meta [font-variant-numeric:tabular-nums]";
 const nextLink = "text-rn-text underline hover:no-underline";
-// データの入口。PC 4列・それ以下 2列(スマホで最新の大会と図を上に出すため、1列に積まない)。
+// データの入口。PC 4列・それ以下 2列(スマホで縦に長くしないため、1列に積まない)。
 // 入口と下の一覧は同じ4分割の格子に載せる(一覧は2列で、右の列の左端が入口の3つ目とそろう)。
 // 列の間は gap でなく各項目の右余白(40px)で取り、入口の下罫線を1本につなぐ
 const dataIndex = "m-0 grid list-none grid-cols-2 border-t border-rn-border-strong p-0 lg:grid-cols-4";
@@ -66,9 +66,11 @@ const dataName = "text-[18px] font-bold leading-[1.5]";
 const dataMeta = "text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 // 最新の大会の種目別の優勝クルー。ホームで「何のサイトか」を中身で見せる
 // 入口と同じ4分割の格子に載せ、表は3つ分、通算の優勝回数の図は4つ目の幅にそろえる
-const latestGrid = "mt-14 grid grid-cols-1 gap-y-12 lg:grid-cols-4";
+const latestGrid = "mt-8 grid grid-cols-1 gap-y-12 lg:grid-cols-4";
 const latestBody = "max-w-[800px] lg:col-span-3 lg:pr-10";
-const goldsFigure = "m-0 max-w-[800px]";
+// スマホは 優勝クルー → 入口 → 図 の順に積む。PC は図を優勝クルーの右(1段目)に置き、入口を2段目に全幅で敷く
+const dataBlock = "lg:col-span-4 lg:row-start-2";
+const goldsFigure = "m-0 max-w-[800px] lg:col-start-4 lg:row-start-1";
 const goldsGroups = "grid grid-cols-1 gap-x-10 gap-y-6 sm:max-lg:grid-cols-2";
 const latestEyebrow = "m-0 text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 const latestTitle = "mt-1 mb-4 text-[24px] font-bold leading-[1.45] text-rn-text max-[640px]:text-[20px]";
@@ -201,6 +203,31 @@ export default async function HomePage() {
     ]
   };
 
+  const competitionStrip = featured ? (
+    <aside className={nextStrip} aria-label="次の大会">
+      <span className={nextLabel}>
+        {featured.status === "ongoing" ? "開催中" : featured.status === "awaiting_results" ? "結果を収録中" : "次の大会"}
+      </span>
+      <span className={nextName}>{featured.competition.name}</span>
+      <span className={nextMeta}>
+        {formatDateRange(featured.competition.start, featured.competition.end)} · {featured.competition.venue}
+      </span>
+      {featured.status === "awaiting_results" ? (
+        <span className={nextMeta}>結果は公式発表のあと、収録でき次第ここに出します</span>
+      ) : featured.competition.guide ? (
+        <Link href={`/articles/${featured.competition.guide}`} className={nextLink}>
+          大会の見かた
+        </Link>
+      ) : (
+        <a href={featured.competition.url} target="_blank" rel="noopener noreferrer" className={nextLink}>
+          日本ローイング協会の大会ページ
+        </a>
+      )}
+    </aside>
+  ) : null;
+  // 開催中・結果待ちの大会は、いま知りたい情報なので優勝クルーより上に出す。先の大会は下でよい
+  const stripFirst = featured !== null && (featured.status === "ongoing" || featured.status === "awaiting_results");
+
   return (
     <main className="site-container">
       <LegacySearchRedirect />
@@ -215,54 +242,15 @@ export default async function HomePage() {
         </Link>
       </p>
 
-      <nav aria-label="データの一覧" className="mt-8">
-        <ul className={dataIndex}>
-          {dataEntries.map((entry) => (
-            <li key={entry.href} className={dataItem}>
-              <Link href={entry.href} className={dataLink}>
-                <span className={dataName}>{entry.name}</span>
-                <span className={dataMeta}>{entry.meta}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <p className={searchHint}>
-        条件を組み合わせて探すときは
-        <Link href="/search" className={searchHintLink}>
-          記録検索
-        </Link>
-        へ
-      </p>
-
-      {featured ? (
-        <aside className={nextStrip} aria-label="次の大会">
-          <span className={nextLabel}>
-            {featured.status === "ongoing" ? "開催中" : featured.status === "awaiting_results" ? "結果を収録中" : "次の大会"}
-          </span>
-          <span className={nextName}>{featured.competition.name}</span>
-          <span className={nextMeta}>
-            {formatDateRange(featured.competition.start, featured.competition.end)} · {featured.competition.venue}
-          </span>
-          {featured.status === "awaiting_results" ? (
-            <span className={nextMeta}>結果は公式発表のあと、収録でき次第ここに出します</span>
-          ) : featured.competition.guide ? (
-            <Link href={`/articles/${featured.competition.guide}`} className={nextLink}>
-              大会の見かた
-            </Link>
-          ) : (
-            <a href={featured.competition.url} target="_blank" rel="noopener noreferrer" className={nextLink}>
-              日本ローイング協会の大会ページ
-            </a>
-          )}
-        </aside>
-      ) : null}
+      {stripFirst ? competitionStrip : null}
 
       <div className={latestGrid}>
         {latest && latestChampions.length > 0 ? (
           <section className={latestBody} aria-labelledby="latest-champions">
             <p className={latestEyebrow}>
-              最新の大会の優勝クルー · {latest.year}年{formatDateRange(latest.scheduled.start, latest.scheduled.end)} ·{" "}
+              <span className="max-[640px]:block">最新の大会の優勝クルー</span>
+              <span className="max-[640px]:hidden"> · </span>
+              {latest.year}年{formatDateRange(latest.scheduled.start, latest.scheduled.end)} ·{" "}
               {latest.scheduled.venue}
             </p>
             <h2 id="latest-champions" className={latestTitle}>
@@ -282,6 +270,27 @@ export default async function HomePage() {
             </p>
           </section>
         ) : null}
+        <div className={dataBlock}>
+          <nav aria-label="データの一覧">
+            <ul className={dataIndex}>
+              {dataEntries.map((entry) => (
+                <li key={entry.href} className={dataItem}>
+                  <Link href={entry.href} className={dataLink}>
+                    <span className={dataName}>{entry.name}</span>
+                    <span className={dataMeta}>{entry.meta}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className={searchHint}>
+            条件を組み合わせて探すときは
+            <Link href="/search" className={searchHintLink}>
+              記録検索
+            </Link>
+            へ
+          </p>
+        </div>
         <figure className={goldsFigure}>
           <figcaption>
             <span className={`block ${rc.figureTitle}`}>通算の優勝回数</span>
@@ -300,6 +309,8 @@ export default async function HomePage() {
           <p className={rc.figureNote}>名前の変わった団体は、当時の名前ごとに数えた。</p>
         </figure>
       </div>
+
+      {stripFirst ? null : competitionStrip}
 
       <div className={listColumns}>
         <section className={listColumnLeft}>
