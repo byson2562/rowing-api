@@ -99,6 +99,8 @@ OG画像(`frontend/app/og/route.tsx`)も同じ値(白地・墨の見出し・左
 | 結果・順位バッジ | `frontend/components/results/results-classes.ts`(`rankBadgeClass` は検索ページと共用) |
 | ホーム | `frontend/app/page.tsx` 冒頭の定数 |
 
+実物の一覧は、開発サーバーの `/design`(`frontend/app/design/page.dev.tsx`)で見られる。拡張子 `.dev.tsx` のページは `next.config.mjs` の `pageExtensions` で本番ビルドから外している。部品を足したり見た目を変えたりしたら、この一覧にも並べて確かめる。
+
 規定値:
 - **ボタン**: 高さ40(小型34)、radius 4、primary=青地 `rn-primary` に白文字(1画面1つ、hover は `rn-primary-dark`) / secondary=白地+1px墨枠+墨文字。hover は背景の僅差のみ。
 - **入力・select**: 1px `border-rn-border`、白地、radius 4、高さ40、`focus-visible:outline-2 focus-visible:outline-rn-primary`。
