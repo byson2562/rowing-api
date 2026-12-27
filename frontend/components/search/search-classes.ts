@@ -7,6 +7,8 @@
 //  - グローバルの table/th/td 規則(上罫線墨・ヘッダ12px灰・行罫線)は legacy に残し、差分だけ重ねる。
 //  - 状態変化(.open/.active/.is-refreshing 等)は条件分岐でクラス文字列を切り替える。
 
+import { medalGroups } from "../results/results-classes";
+
 const controlBase =
   "h-10 w-full rounded-rn-control border bg-white px-[11px] py-2 text-[14px] max-[768px]:text-[16px] leading-[1.5] " +
   "text-rn-text focus-visible:border-rn-primary focus-visible:outline-2 focus-visible:outline-offset-0 " +
@@ -21,7 +23,7 @@ const genderTabBase =
 
 const comboboxOptionBase = "cursor-pointer border-0 px-2.5 py-[7px] text-left text-[14px] leading-[1.5] ";
 
-const chartBlockBase = "border-t border-rn-border-strong pt-4 max-[768px]:col-span-full ";
+const chartLoadingBase = "flex items-center justify-center gap-2.5 text-[13px] font-medium text-rn-text ";
 
 const smallBtnBase =
   "cursor-pointer rounded-rn-control border border-rn-border bg-white text-[13px] font-medium leading-[1.5] text-rn-text " +
@@ -97,19 +99,16 @@ export const sx = {
   chartsToggle:
     "w-full cursor-pointer border-x-0 border-y border-rn-border bg-white px-0 py-3 text-left text-[14px] font-medium " +
     "leading-[1.5] text-rn-text hover:underline",
-  cards:
-    "relative z-[1] mt-10 grid grid-cols-[repeat(12,minmax(0,1fr))] items-start gap-x-10 gap-y-10 " +
-    "transition-[opacity,transform] duration-200 motion-reduce:transition-none max-[768px]:grid-cols-1",
-  chartCard: chartBlockBase + "col-[span_6]",
-  chartCardHead: "flex items-baseline justify-between gap-2.5",
-  chartCardTitle: "mb-3 mt-0 text-[16px] font-bold leading-[1.5] text-rn-text",
+  medalChart:
+    "relative m-0 mt-10 border-t border-rn-border-strong pt-4 " +
+    "transition-opacity duration-200 motion-reduce:transition-none",
+  medalChartGroups: `mt-4 ${medalGroups}`,
+  medalChartSingle: "mt-4 max-w-[760px]",
   chartTiedNote: "mt-2 mb-0 text-[12px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]",
-  chartCardCaption: "text-[13px] font-normal text-rn-meta",
-  chartWrap: "relative w-full",
-  chartEmpty: "grid h-full w-full place-items-center text-[13px] text-rn-meta",
-  chartLoading:
-    "pointer-events-none absolute inset-0 flex items-center justify-center gap-2.5 " +
-    "bg-[rgba(255,255,255,0.6)] text-[13px] font-medium text-rn-text",
+  chartEmpty: "m-0 text-[14px] leading-[1.6] text-rn-text",
+  chartLoading: chartLoadingBase + "pointer-events-none absolute inset-0 bg-[rgba(255,255,255,0.6)]",
+  // 最初の読み込み。棒8本分の高さを先に取り、下の検索結果が動かないようにする
+  chartLoadingInitial: chartLoadingBase + "min-h-[400px]",
   chartSpinner:
     "h-[18px] w-[18px] animate-[spin_0.8s_linear_infinite] rounded-full border-2 border-rn-primary-soft " +
     "border-t-rn-primary motion-reduce:animate-none",

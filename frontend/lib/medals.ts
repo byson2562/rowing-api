@@ -44,3 +44,16 @@ export function topGoldOrganizations(rows: ResultRecord[], limit: number): Organ
   const cut = ranking[limit - 1]?.gold ?? 0;
   return ranking.filter((entry) => entry.gold >= cut);
 }
+
+// メダル数の上位 limit 団体と、limit 番目と同じ成績なのに入らなかった団体の数
+export function topMedalOrganizations(
+  rows: ResultRecord[],
+  limit: number
+): { top: OrganizationMedals[]; tied: number } {
+  const ranking = organizationMedals(rows);
+  const last = ranking[limit - 1];
+  return {
+    top: ranking.slice(0, limit),
+    tied: last ? ranking.slice(limit).filter((row) => row.gold === last.gold && row.others === last.others).length : 0
+  };
+}

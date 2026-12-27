@@ -390,7 +390,7 @@ export default async function DesignPage() {
         </Sample>
       </Section>
 
-      <Section id="figure" title="図" source="components/results/medal-figures.tsx・rank-timeline.tsx。優勝は必ず青。検索ページの棒グラフ(Recharts)は /search で確認します">
+      <Section id="figure" title="図" source="components/results/medal-figures.tsx・rank-timeline.tsx。優勝は必ず青">
         <Sample name={`年ごとのメダル数(${ORGANIZATION})`}>
           <MedalLegend />
           <MedalYears years={medalYears} label={`${ORGANIZATION}の年ごとのメダル数`} />

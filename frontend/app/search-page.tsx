@@ -4,18 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { sx } from "../components/search/search-classes";
-import { MedalLegend } from "../components/results/medal-figures";
-import { rankBadgeClass } from "../components/results/results-classes";
-import { organizationMedals } from "../lib/medals";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  LabelList,
-  Tooltip,
-  XAxis,
-  YAxis
-} from "recharts";
+import { MedalBars, MedalLegend } from "../components/results/medal-figures";
+import * as rc from "../components/results/results-classes";
+import { topMedalOrganizations } from "../lib/medals";
 import {
   allResults,
   availableYears,
@@ -39,21 +30,6 @@ import { siteUrl } from "../lib/site-url";
 const DATASET_SUMMARY = getDatasetSummary();
 const PER_PAGE_OPTIONS = ["25", "50", "100", "200"];
 
-// チャート配色(docs/design-rules.md §6「図」): 主系列は青1色、副系列は灰青、グリッドとラベルは灰。
-// 値は globals.css の --primary / --primary-soft / --surface-soft / --meta と同じ
-const CHART_BLUE = "#1d5fbf";
-const CHART_GREY = "#b9c7dc";
-const CHART_GRID = "#eef1f5";
-const CHART_LABEL = "#6f6f6f";
-const CHART_TICK = { fontSize: 11, fill: CHART_LABEL } as const;
-const CHART_TOOLTIP_STYLE = {
-  borderRadius: 0,
-  border: "1px solid #dcdcdc",
-  boxShadow: "none",
-  fontSize: 12,
-  padding: "8px 10px"
-} as const;
-
 type Result = ResultRecord;
 type ActiveFilterChip = { key: string; text: string; onClear: () => void };
 type FilterOptionsResponse = FiltersResponse;
@@ -69,60 +45,11 @@ const EMPTY_FILTER_OPTIONS: FilterOptionsResponse = {
   organizations: []
 };
 
-type WrappedXAxisTickProps = {
-  x?: number;
-  y?: number;
-  payload?: { value?: string };
-};
-
 // 適用中の値が選択肢リストから漏れても、セレクト表示が勝手に「すべて」へ戻らないよう
 // 現在値を選択肢の先頭に補う（チップとセレクトの表示不整合を防ぐ）
 function withCurrentOption(options: string[], current: string): string[] {
   if (!current || options.includes(current)) return options;
   return [current, ...options];
-}
-
-// 多い順の8件と、8件目と同じ数なのに図に入らなかった件数
-function topEight<T extends { value: number }>(rows: T[]): { top: T[]; tied: number } {
-  const sorted = [...rows].sort((a, b) => b.value - a.value);
-  const top = sorted.slice(0, 8);
-  const last = top[top.length - 1];
-  return { top, tied: last ? sorted.slice(8).filter((row) => row.value === last.value).length : 0 };
-}
-
-// 棒の下の団体名は縦書き。途中で切ると「NTT東日本」と「NTT東日本東京」が同じ名前に見えるので、
-// 日本の団体名が全部入る14文字まで出す(超えるのは海外の団体だけ)
-const AXIS_LABEL_MAX_CHARS = 14;
-const AXIS_LABEL_TOP = 8;
-const AXIS_LABEL_LINE = 11;
-// 軸線から文字の始まりまで(目盛り線と間隔の8px)と、下の余り4px
-const AXIS_LABEL_TAIL = 12;
-const BAR_CHART_TOP = 22;
-const BAR_CHART_PLOT = 152;
-
-function axisLabelChars(label: string): string[] {
-  const chars = Array.from(label);
-  return chars.length <= AXIS_LABEL_MAX_CHARS ? chars : [...chars.slice(0, AXIS_LABEL_MAX_CHARS), "…"];
-}
-
-// いちばん長い団体名が収まる軸の高さ。短い名前だけのときも 86px は取り、絞り込みのたびに図が大きく伸び縮みしないようにする
-function axisHeightFor(labels: string[]): number {
-  const longest = Math.max(0, ...labels.map((label) => axisLabelChars(label).length));
-  return Math.max(86, AXIS_LABEL_TOP + longest * AXIS_LABEL_LINE + AXIS_LABEL_TAIL);
-}
-
-function renderWrappedXAxisTick({ x = 0, y = 0, payload }: WrappedXAxisTickProps) {
-  const chars = axisLabelChars(String(payload?.value ?? ""));
-
-  return (
-    <text x={x} y={y} textAnchor="middle" fill={CHART_LABEL} fontSize={11} dominantBaseline="hanging">
-      {chars.map((char, index) => (
-        <tspan key={`${char}-${index}`} x={x} dy={index === 0 ? AXIS_LABEL_TOP : AXIS_LABEL_LINE}>
-          {char}
-        </tspan>
-      ))}
-    </text>
-  );
 }
 
 // <head> の link/meta をクライアントで差し替える(静的HTMLには /search の既定値が入っている)。
@@ -195,10 +122,6 @@ export default function SearchPage() {
   const [page, setPage] = useState(initialPage);
   const [perPage, setPerPage] = useState(initialPerPage);
   const [pageInput, setPageInput] = useState(initialPage.toString());
-  const organizationGoldChartRef = useRef<HTMLDivElement | null>(null);
-  const organizationMedalChartRef = useRef<HTMLDivElement | null>(null);
-  const [organizationGoldChartWidth, setOrganizationGoldChartWidth] = useState(0);
-  const [organizationMedalChartWidth, setOrganizationMedalChartWidth] = useState(0);
   const lastAnalyticsSnapshotRef = useRef("");
   const searchExecutionStorageKey = "rowingapi_search_execution_keys_v1";
 
@@ -265,30 +188,20 @@ export default function SearchPage() {
   const results: Result[] = payload.data;
   const pagination: Pagination = payload.pagination;
 
-  // 合計の多い順に、優勝(青)と 2〜3位(灰青)を積み上げる
-  const medalRows = useMemo(() => organizationMedals(filtered), [filtered]);
-  const { top: topOrganizationMedals, tied: tiedMedals } = useMemo(
+  // 団体別のメダル数(男女別)。男女は数の開きが大きいので、棒の物差しもそれぞれのいちばん長い棒に合わせる
+  const medalGroups = useMemo(
     () =>
-      topEight(
-        medalRows.map((row) => ({
-          label: row.organization,
-          gold: row.gold,
-          others: row.others,
-          value: row.gold + row.others
-        }))
-      ),
-    [medalRows]
+      ["男子", "女子"]
+        .map((sex) => {
+          const { top, tied } = topMedalOrganizations(
+            filtered.filter((row) => row.event_name.includes(sex)),
+            8
+          );
+          return { sex, rows: top, tied, max: Math.max(1, ...top.map((row) => row.gold + row.others)) };
+        })
+        .filter((group) => group.rows.length > 0),
+    [filtered]
   );
-  const { top: topOrganizationGolds, tied: tiedGolds } = useMemo(
-    () =>
-      topEight(medalRows.filter((row) => row.gold > 0).map((row) => ({ label: row.organization, value: row.gold }))),
-    [medalRows]
-  );
-  // 2つの図を横に並べるので、軸の高さは両方でそろえる
-  const organizationAxisHeight = axisHeightFor(
-    [...topOrganizationMedals, ...topOrganizationGolds].map((row) => row.label)
-  );
-  const organizationBarChartHeight = BAR_CHART_TOP + BAR_CHART_PLOT + organizationAxisHeight;
 
   // セレクトの選択肢は q と順位を除いた条件から作る(従来の /filters API と同じ条件)
   const filterOptions = useMemo<FilterOptionsResponse>(() => {
@@ -329,41 +242,6 @@ export default function SearchPage() {
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
   }, [filtered, filters, isRefreshing]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const updateChartWidths = () => {
-      setOrganizationGoldChartWidth(Math.floor(organizationGoldChartRef.current?.clientWidth ?? 0));
-      setOrganizationMedalChartWidth(Math.floor(organizationMedalChartRef.current?.clientWidth ?? 0));
-    };
-
-    updateChartWidths();
-
-    const observers: ResizeObserver[] = [];
-    const observe = (element: HTMLDivElement | null) => {
-      if (!element || typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(() => {
-        updateChartWidths();
-      });
-      observer.observe(element);
-      observers.push(observer);
-    };
-
-    observe(organizationGoldChartRef.current);
-    observe(organizationMedalChartRef.current);
-
-    window.addEventListener("resize", updateChartWidths);
-    window.addEventListener("orientationchange", updateChartWidths);
-
-    return () => {
-      observers.forEach((observer) => observer.disconnect());
-      window.removeEventListener("resize", updateChartWidths);
-      window.removeEventListener("orientationchange", updateChartWidths);
-    };
-    // チャート群はモバイルで折りたたみからの表示切替があるため、切り替えのたびに幅を再計測する
-    // （display:none→表示の遷移ではResizeObserverの発火が保証されない）
-  }, [chartsExpanded]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof navigator === "undefined") return;
@@ -523,7 +401,6 @@ export default function SearchPage() {
     if (activeFilters.length === 0) return "No data";
     return "現在のフィルタ条件では該当データがありません。条件を一部解除してください。";
   }, [activeFilters.length, results.length]);
-  const showChartLoading = isRefreshing || loading;
   const northStarValue = results.length;
 
   const emitAnalyticsEvent = (eventName: string, params: Record<string, string | number | boolean>) => {
@@ -992,90 +869,45 @@ export default function SearchPage() {
           aria-expanded={chartsExpanded}
           onClick={() => setChartsExpanded((prev) => !prev)}
         >
-          {chartsExpanded ? "グラフを閉じる ▲" : "グラフを見る（メダル数・優勝回数） ▼"}
+          {chartsExpanded ? "グラフを閉じる ▲" : "グラフを見る（男女別のメダル数） ▼"}
         </button>
       </div>
 
-      <section className={`${sx.cards}${isRefreshing ? " opacity-70" : ""}${chartsExpanded ? "" : " max-[768px]:hidden"}`}>
-        <article className={sx.chartCard} data-ga-event="chart_interaction" data-ga-label="organization_medals_chart" data-ga-location="/">
-          <div className={sx.chartCardHead}>
-            <h2 className={sx.chartCardTitle}>団体別メダル数(上位8団体)</h2>
+      <figure
+        className={`${sx.medalChart}${isRefreshing ? " opacity-70" : ""}${chartsExpanded ? "" : " max-[768px]:hidden"}`}
+        data-ga-event="chart_interaction"
+        data-ga-label="organization_medals_chart"
+        data-ga-location="/"
+      >
+        <figcaption>
+          <h2 className={`m-0 ${rc.figureTitle}`}>団体別のメダル数</h2>
+          <span className={`block ${rc.figureSub}`}>Final Aの1〜3位。優勝の多い順に上位8団体</span>
+        </figcaption>
+        {medalGroups.length > 0 ? (
+          <>
             <MedalLegend />
+            <div className={medalGroups.length > 1 ? sx.medalChartGroups : sx.medalChartSingle}>
+              {medalGroups.map((group) => (
+                <div key={group.sex}>
+                  <p className={rc.medalGroupTitle}>{group.sex}</p>
+                  <MedalBars rows={group.rows} max={group.max} />
+                  {group.tied > 0 ? (
+                    <p className={sx.chartTiedNote}>8番目と同じ成績の団体が、ほかに{group.tied}ある</p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </>
+        ) : loading ? null : (
+          <p className={sx.chartEmpty}>この条件では、Final Aで3位以内に入った記録がありません。</p>
+        )}
+        {loading ? (
+          <div className={dataset === null ? sx.chartLoadingInitial : sx.chartLoading} role="status" aria-live="polite">
+            <span className={sx.chartSpinner} aria-hidden="true" />
+            <span>Loading...</span>
           </div>
-          <div className={sx.chartWrap} ref={organizationMedalChartRef} style={{ height: organizationBarChartHeight }}>
-            {topOrganizationMedals.length > 0 && organizationMedalChartWidth > 0 ? (
-              <BarChart
-                width={organizationMedalChartWidth}
-                height={organizationBarChartHeight}
-                data={topOrganizationMedals}
-                layout="horizontal"
-                margin={{ top: BAR_CHART_TOP, left: 0, right: 10, bottom: 0 }}
-              >
-                <CartesianGrid vertical={false} stroke={CHART_GRID} />
-                <XAxis type="category" dataKey="label" interval={0} height={organizationAxisHeight} tick={renderWrappedXAxisTick} />
-                <YAxis type="number" allowDecimals={false} width={40} tick={CHART_TICK} tickMargin={2} axisLine={false} tickLine={false} />
-                <Tooltip
-                  formatter={(value, name) => [`${value}個`, name]}
-                  labelFormatter={(label) => `団体: ${label}`}
-                  contentStyle={CHART_TOOLTIP_STYLE}
-                />
-                <Bar isAnimationActive={false} dataKey="gold" name="優勝" stackId="medals" fill={CHART_BLUE} />
-                <Bar isAnimationActive={false} dataKey="others" name="2〜3位" stackId="medals" fill={CHART_GREY}>
-                  <LabelList dataKey="value" position="top" fontSize={11} fill={CHART_LABEL} />
-                </Bar>
-              </BarChart>
-            ) : !showChartLoading ? (
-              <div className={sx.chartEmpty}>No data</div>
-            ) : null}
-            {showChartLoading ? (
-              <div className={sx.chartLoading} role="status" aria-live="polite">
-                <span className={sx.chartSpinner} aria-hidden="true" />
-                <span>Loading...</span>
-              </div>
-            ) : null}
-          </div>
-          {tiedMedals > 0 ? <p className={sx.chartTiedNote}>8番目と同じ数の団体が、ほかに{tiedMedals}ある</p> : null}
-        </article>
-
-        <article className={sx.chartCard} data-ga-event="chart_interaction" data-ga-label="organization_golds_chart" data-ga-location="/">
-          <div className={sx.chartCardHead}>
-            <h2 className={sx.chartCardTitle}>団体別の優勝回数(上位8団体)</h2>
-            <span className={sx.chartCardCaption}>Final A 1位</span>
-          </div>
-          <div className={sx.chartWrap} ref={organizationGoldChartRef} style={{ height: organizationBarChartHeight }}>
-            {topOrganizationGolds.length > 0 && organizationGoldChartWidth > 0 ? (
-              <BarChart
-                width={organizationGoldChartWidth}
-                height={organizationBarChartHeight}
-                data={topOrganizationGolds}
-                layout="horizontal"
-                margin={{ top: BAR_CHART_TOP, left: 0, right: 10, bottom: 0 }}
-              >
-                <CartesianGrid vertical={false} stroke={CHART_GRID} />
-                <XAxis type="category" dataKey="label" interval={0} height={organizationAxisHeight} tick={renderWrappedXAxisTick} />
-                <YAxis type="number" allowDecimals={false} width={40} tick={CHART_TICK} tickMargin={2} axisLine={false} tickLine={false} />
-                <Tooltip
-                  formatter={(value) => [`${value}回`, "優勝"]}
-                  labelFormatter={(label) => `団体: ${label}`}
-                  contentStyle={CHART_TOOLTIP_STYLE}
-                />
-                <Bar isAnimationActive={false} dataKey="value" fill={CHART_BLUE}>
-                  <LabelList dataKey="value" position="top" fontSize={11} fill={CHART_LABEL} />
-                </Bar>
-              </BarChart>
-            ) : !showChartLoading ? (
-              <div className={sx.chartEmpty}>No data</div>
-            ) : null}
-            {showChartLoading ? (
-              <div className={sx.chartLoading} role="status" aria-live="polite">
-                <span className={sx.chartSpinner} aria-hidden="true" />
-                <span>Loading...</span>
-              </div>
-            ) : null}
-          </div>
-          {tiedGolds > 0 ? <p className={sx.chartTiedNote}>8番目と同じ回数の団体が、ほかに{tiedGolds}ある</p> : null}
-        </article>
-      </section>
+        ) : null}
+      </figure>
 
       <section id="results" className={`${sx.tableCard}${isRefreshing ? " opacity-70" : ""}`}>
         <div className={sx.tableHead}>
@@ -1148,7 +980,7 @@ export default function SearchPage() {
                       <div className={sx.cellEllipsis}>{row.organization}</div>
                     </td>
                     <td className={`${sx.colRank} ${sx.tdHover}`}>
-                      <span className={rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
+                      <span className={rc.rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                     </td>
                     <td className={`${sx.colTime} ${sx.tdHover}`}>
                       {row.time_display}
@@ -1179,7 +1011,7 @@ export default function SearchPage() {
                 <header className={sx.resultCardHead}>
                   <span className={sx.resultCardTag}>{row.year}</span>
                   <span className={sx.resultCardTag}>{row.final_group}</span>
-                  <span className={`ml-auto ${rankBadgeClass(row.rank, row.final_group)}`}>{row.rank}</span>
+                  <span className={`ml-auto ${rc.rankBadgeClass(row.rank, row.final_group)}`}>{row.rank}</span>
                 </header>
                 <p className={sx.resultCardEvent}>{row.event_name}</p>
                 <p className={sx.resultCardCompetition} title={row.competition_name}>
