@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import SiteLogo from "./brand/SiteLogo";
 
 type NavLink = { href: string; label: string };
 
@@ -17,7 +18,7 @@ const NAV_ITEMS: NavLink[] = [
   { href: "/about", label: "レガッタナビとは" }
 ];
 
-// サイトの一言。ワードマークの横に小さな灰文字で添える
+// サイトの一言。ロゴの横に小さな灰文字で添える
 const TAGLINE = "データで見るボート";
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -41,10 +42,10 @@ export default function SiteHeader() {
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-5 py-3 md:px-10 md:py-0">
         <Link
           href="/"
-          className="flex shrink-0 items-baseline gap-3 whitespace-nowrap text-[18px] font-bold leading-[1.4] tracking-[0.04em] text-rn-text no-underline hover:no-underline md:py-4"
+          className="flex shrink-0 items-baseline gap-3 whitespace-nowrap leading-[1.4] text-rn-primary no-underline hover:no-underline md:py-4"
           onClick={() => setOpen(false)}
         >
-          レガッタナビ
+          <SiteLogo className="block h-5 w-auto" />
           {/* 768〜1023px は横並びのナビと並べると幅が足りないので、タグラインを出さない */}
           <span className="hidden text-[12px] font-normal leading-[1.4] tracking-normal text-rn-meta sm:inline md:hidden lg:inline">
             {TAGLINE}

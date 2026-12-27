@@ -1,16 +1,19 @@
 // 検索ページ(/search)UIのTailwindクラス。
 // 日経ビジュアルデータ寄り(docs/design-rules.md、2026-10-20):
 //  - 箱・影・pill を作らない。区切りはヘアライン(rn-border)と余白。
-//  - 文字・ボタン・リンクは墨(rn-text)。青(rn-primary)は図・1位・選択状態だけ。
-//  - 主ボタン(該当N件の結果へ)は墨地白文字で1画面1つ。他はテキストリンクか白地墨枠。
+//  - 文字・リンクは墨(rn-text)。青(rn-primary)は図・優勝・主ボタン・選択中(性別・条件を入れた欄・ページ番号)。
+//  - 主ボタン(該当N件の結果へ)は青地白文字で1画面1つ。他はテキストリンクか白地墨枠。
 //  - モバイル(<=768px)の切替は max-[768px]: バリアント。
 //  - グローバルの table/th/td 規則(上罫線墨・ヘッダ12px灰・行罫線)は legacy に残し、差分だけ重ねる。
 //  - 状態変化(.open/.active/.is-refreshing 等)は条件分岐でクラス文字列を切り替える。
 
-const control =
-  "h-10 w-full rounded-rn-control border border-rn-border bg-white px-[11px] py-2 text-[14px] leading-[1.5] " +
+const controlBase =
+  "h-10 w-full rounded-rn-control border bg-white px-[11px] py-2 text-[14px] leading-[1.5] " +
   "text-rn-text focus-visible:border-rn-primary focus-visible:outline-2 focus-visible:outline-offset-0 " +
-  "focus-visible:outline-rn-primary";
+  "focus-visible:outline-rn-primary ";
+const control = controlBase + "border-rn-border";
+// 条件を入れた欄は枠を青にして、どこで絞り込んでいるかを示す
+const controlActive = controlBase + "border-rn-primary";
 
 const genderTabBase =
   "cursor-pointer border px-[18px] py-[9px] text-[14px] font-medium leading-[1.4] " +
@@ -25,7 +28,7 @@ const smallBtnBase =
   "enabled:hover:bg-rn-surface-soft disabled:cursor-not-allowed disabled:opacity-55 max-[768px]:min-h-10 ";
 
 const chipBase =
-  "rounded-[2px] border border-rn-border bg-white px-2.5 py-[5px] text-[12px] font-medium leading-[1.4] text-rn-text ";
+  "rounded-[2px] border bg-white px-2.5 py-[5px] text-[12px] font-medium leading-[1.4] text-rn-text ";
 
 const tagBase = "rounded-[2px] border border-rn-border px-2 py-0.5 text-[11px] font-medium leading-[1.5] text-rn-muted";
 
@@ -40,7 +43,7 @@ export const sx = {
   panel: "relative z-30 mt-8 border-b border-rn-border pb-5",
   genderTabs: "flex gap-2",
   genderTabIdle: genderTabBase + "border-rn-border bg-white text-rn-text hover:bg-rn-surface-soft",
-  genderTabActive: genderTabBase + "border-rn-text bg-rn-text text-white",
+  genderTabActive: genderTabBase + "border-rn-primary bg-rn-primary text-white",
   filters: "my-4 grid gap-2.5",
   filterRow:
     "grid grid-cols-[repeat(4,minmax(170px,1fr))] gap-2.5 max-[768px]:grid-cols-[repeat(2,minmax(0,1fr))]",
@@ -48,7 +51,9 @@ export const sx = {
   filterRowSecondary:
     "grid grid-cols-[repeat(4,minmax(170px,1fr))] gap-2.5 max-[768px]:grid-cols-[repeat(2,minmax(0,1fr))]",
   control,
+  controlActive,
   select: control + " appearance-none pr-[34px]",
+  selectActive: controlActive + " appearance-none pr-[34px]",
 
   // 団体コンボボックス(重なる候補リストは枠線だけで区別する)
   combobox: "relative",
@@ -66,13 +71,13 @@ export const sx = {
   filterActionBtn:
     "cursor-pointer border-0 bg-transparent px-1 py-2 text-[14px] font-medium leading-[1.5] text-rn-text underline " +
     "hover:no-underline disabled:cursor-not-allowed disabled:opacity-55 max-[768px]:ml-auto",
-  // 主ボタン(1画面に1つ): 墨地白文字
+  // 主ボタン(1画面に1つ): 青地白文字
   resultsJump:
-    "mr-auto inline-flex min-h-10 items-center rounded-rn-control border border-rn-text bg-rn-text px-5 py-2 " +
-    "text-[14px] font-medium leading-[1.5] text-white no-underline hover:bg-rn-text-body hover:border-rn-text-body " +
+    "mr-auto inline-flex min-h-10 items-center rounded-rn-control border border-rn-primary bg-rn-primary px-5 py-2 " +
+    "text-[14px] font-medium leading-[1.5] text-white no-underline hover:bg-rn-primary-dark hover:border-rn-primary-dark " +
     "hover:no-underline max-[768px]:mr-0 max-[768px]:w-full max-[768px]:justify-center",
   chips: "mt-3 flex flex-wrap gap-2",
-  chipClearable: chipBase + "inline-flex cursor-pointer items-center gap-1.5 hover:border-rn-text",
+  chipClearable: chipBase + "inline-flex cursor-pointer items-center gap-1.5 border-rn-primary hover:bg-rn-surface-soft",
   chipEmpty: chipBase + "border-transparent px-0 text-rn-meta",
   chipClear: "inline-flex h-4 w-4 items-center justify-center leading-none text-rn-meta",
 
@@ -164,7 +169,7 @@ export const sx = {
   pagBtn: smallBtnBase + "px-[11px] py-[7px]",
   pageNum: smallBtnBase + "h-[34px] min-w-[34px] px-2 py-0 [font-variant-numeric:tabular-nums]",
   pageNumActive:
-    "h-[34px] min-w-[34px] cursor-pointer rounded-rn-control border border-rn-text bg-rn-text px-2 py-0 " +
+    "h-[34px] min-w-[34px] cursor-pointer rounded-rn-control border border-rn-primary bg-rn-primary px-2 py-0 " +
     "text-[13px] font-medium text-white [font-variant-numeric:tabular-nums] disabled:cursor-not-allowed " +
     "disabled:opacity-55 max-[768px]:min-h-10",
   pagPages: "flex items-center gap-1.5",

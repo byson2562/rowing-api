@@ -29,7 +29,7 @@ cd frontend && npm run build && ls out/og | wc -l
 ```
 
 - `out/og-manifest.json` の件数と `out/og/*.png` の枚数が一致すること
-- 絵柄を変えたときは、任意の1枚を開いて白地・墨の見出し・左揃え・青の短い罫線・「レ」のマークを確認する(docs/design-rules.md §2)
+- 絵柄を変えたときは、任意の1枚を開いて白地・墨の見出し・左揃え・青のロゴと短い罫線を確認する(docs/design-rules.md §2)
 - 1枚だけ試すなら `node scripts/generate-og.mjs --manifest <json> --out <dir> --force`(json は `[{"id":"x","title":"…","subtitle":"…"}]`)
 
 ## 関連

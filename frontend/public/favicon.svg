@@ -1,5 +1,5 @@
 <svg width="64" height="64" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-  <!-- レガッタナビのマーク(2026-10-21): 墨のタイルに幾何学的な「レ」。角丸・影なし。docs/design-rules.md §2 の墨 #1f1f1f -->
-  <rect width="512" height="512" fill="#1f1f1f"/>
+  <!-- レガッタナビのマーク(2026-12-27): 青のタイルに幾何学的な「レ」。角丸・影なし。docs/design-rules.md §2 の青 #1d5fbf -->
+  <rect width="512" height="512" fill="#1d5fbf"/>
   <polyline points="176,112 176,352 352,208" fill="none" stroke="#ffffff" stroke-width="72" stroke-linecap="square" stroke-linejoin="miter"/>
 </svg>

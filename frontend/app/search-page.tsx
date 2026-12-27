@@ -686,7 +686,7 @@ export default function SearchPage() {
           <div>
             <div className={sx.filterRow} aria-label="主要フィルター">
             <select
-              className={sx.select}
+              className={year ? sx.selectActive : sx.select}
               data-testid="year-select"
               value={year}
               onChange={(e) => {
@@ -705,7 +705,7 @@ export default function SearchPage() {
             </select>
 
             <select
-              className={sx.select}
+              className={competitionCategory ? sx.selectActive : sx.select}
               data-testid="competition-category-select"
               value={competitionCategory}
               onChange={(e) => {
@@ -724,7 +724,7 @@ export default function SearchPage() {
             </select>
 
             <select
-              className={sx.select}
+              className={competition ? sx.selectActive : sx.select}
               data-testid="competition-select"
               value={competition}
               onChange={(e) => {
@@ -743,7 +743,7 @@ export default function SearchPage() {
             </select>
 
             <select
-              className={sx.select}
+              className={event ? sx.selectActive : sx.select}
               data-testid="event-select"
               value={event}
               onChange={(e) => {
@@ -765,7 +765,7 @@ export default function SearchPage() {
 
           <div className={sx.filterRowSecondary} aria-label="詳細フィルター">
             <select
-              className={sx.select}
+              className={finalGroup ? sx.selectActive : sx.select}
               data-testid="final-group-select"
               value={finalGroup}
               onChange={(e) => {
@@ -784,7 +784,7 @@ export default function SearchPage() {
             </select>
 
             <select
-              className={sx.select}
+              className={rank ? sx.selectActive : sx.select}
               data-testid="rank-select"
               value={rank}
               onChange={(e) => {
@@ -804,7 +804,7 @@ export default function SearchPage() {
 
             <div className={organizationMenuOpen ? sx.comboboxOpen : sx.combobox}>
               <input
-                className={sx.control}
+                className={organization ? sx.controlActive : sx.control}
                 data-testid="organization-combobox-input"
                 value={organizationSearch}
                 onFocus={() => setOrganizationMenuOpen(true)}
@@ -886,7 +886,7 @@ export default function SearchPage() {
             </div>
 
             <select
-              className={sx.select}
+              className={affiliationType ? sx.selectActive : sx.select}
               data-testid="affiliation-type-select"
               value={affiliationType}
               onChange={(e) => {

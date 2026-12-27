@@ -5,7 +5,7 @@
 // ページ側の URL は lib/og-image.ts の ogImageUrl が同じ id から組み立てる。
 //
 // 絵柄は旧 app/og/route.tsx と同じ(docs/design-rules.md §2): 白地に墨の見出し、左揃え、
-// 青はワードマークの下の短い罫線1本だけ。satori を Node から直接呼び、@resvg/resvg-js で PNG にする。
+// 青はロゴと、下の短い罫線1本だけ。satori を Node から直接呼び、@resvg/resvg-js で PNG にする。
 //
 //   node scripts/generate-og.mjs                 # out/og-manifest.json → out/og/
 //   node scripts/generate-og.mjs --force         # 既存の PNG も作り直す
@@ -13,6 +13,7 @@
 //
 // 枚数が多い(約1,900枚)ので worker_threads で CPU 数ぶん並列に描く。
 
+import { readFileSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -22,10 +23,14 @@ import { Worker, isMainThread, parentPort, workerData } from "node:worker_thread
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 
-// ブランドマーク(public/favicon.svg と同一: 墨のタイルに「レ」)。satori は外部SVG URLを解決できないため data URI で埋め込む
-const markDataUri =
+// ロゴ。形はヘッダーと同じ components/brand/logo.json を読む。satori は外部SVG URLを解決できないため data URI で埋め込む
+const logo = JSON.parse(readFileSync(join(root, "components", "brand", "logo.json"), "utf8"));
+const LOGO_HEIGHT = 36;
+const logoDataUri =
   "data:image/svg+xml;base64," +
-  "PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogIDwhLS0g44Os44Ks44OD44K/44OK44OT44Gu44Oe44O844KvKDIwMjYtMTAtMjEpOiDloqjjga7jgr/jgqTjg6vjgavlub7kvZXlrabnmoTjgarjgIzjg6zjgI3jgILop5LkuLjjg7vlvbHjgarjgZfjgIJkb2NzL2Rlc2lnbi1ydWxlcy5tZCDCpzIg44Gu5aKoICMxZjFmMWYgLS0+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMxZjFmMWYiLz4KICA8cG9seWxpbmUgcG9pbnRzPSIxNzYsMTEyIDE3NiwzNTIgMzUyLDIwOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjcyIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+Cjwvc3ZnPgo=";
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${logo.width}" height="${logo.height}" viewBox="0 0 ${logo.width} ${logo.height}"><path fill="#1d5fbf" d="${logo.path}"/></svg>`
+  ).toString("base64");
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -102,8 +107,7 @@ export function ogElement(rawTitle, rawSubtitle) {
     h(
       "div",
       { alignItems: "center", display: "flex", gap: "16px" },
-      { type: "img", props: { src: markDataUri, width: 40, height: 40 } },
-      h("div", { fontSize: 30, fontWeight: HEADING_WEIGHT, letterSpacing: "0.04em" }, "レガッタナビ"),
+      { type: "img", props: { src: logoDataUri, width: Math.round((logo.width / logo.height) * LOGO_HEIGHT), height: LOGO_HEIGHT } },
       h("div", { color: meta, fontSize: 26, fontWeight: 400, marginLeft: "8px" }, "データで見るボート")
     ),
     h("div", { display: "flex", flexDirection: "column", gap: "22px", maxWidth: "1056px" }, ...heading),

@@ -1,6 +1,6 @@
 // ボタン系の見た目の単一ソース。ButtonLink / Button から共通利用する。
 // 日経ビジュアルデータ寄り(2026-10-20): 高さ40 / radius 4 / 影なし / 浮かせない。
-// primary = 墨地に白文字(1画面に1つ)。secondary = 白地に1px墨枠。青は使わない(データの色)。
+// primary = 青地に白文字(1画面に1つ)。secondary = 白地に1px墨枠。
 export type ButtonVariant = "primary" | "secondary";
 export type ButtonSize = "sm" | "md";
 
@@ -17,7 +17,7 @@ const sizeClass: Record<ButtonSize, string> = {
 };
 
 const variantClass: Record<ButtonVariant, string> = {
-  primary: "border border-rn-text bg-rn-text text-white hover:bg-rn-text-body hover:border-rn-text-body",
+  primary: "border border-rn-primary bg-rn-primary text-white hover:bg-rn-primary-dark hover:border-rn-primary-dark",
   secondary: "border border-rn-text bg-white text-rn-text hover:bg-rn-surface-soft"
 };
 
