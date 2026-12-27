@@ -72,7 +72,7 @@ export default function SiteHeader() {
         {/* モバイル: ハンバーガーボタン */}
         <button
           type="button"
-          className="inline-flex cursor-pointer appearance-none items-center justify-center rounded-rn-control border-0 bg-transparent p-2 font-[inherit] text-rn-text md:hidden"
+          className="inline-flex cursor-pointer appearance-none items-center justify-center rounded-rn-control border-0 bg-transparent p-[9px] font-[inherit] text-rn-text md:hidden"
           aria-label={open ? "メニューを閉じる" : "メニューを開く"}
           aria-expanded={open}
           aria-controls="mobile-nav"

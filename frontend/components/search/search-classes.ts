@@ -11,7 +11,7 @@ const controlBase =
   "h-10 w-full rounded-rn-control border bg-white px-[11px] py-2 text-[14px] leading-[1.5] " +
   "text-rn-text focus-visible:border-rn-primary focus-visible:outline-2 focus-visible:outline-offset-0 " +
   "focus-visible:outline-rn-primary ";
-const control = controlBase + "border-rn-border";
+const control = controlBase + "border-rn-border-control";
 // 条件を入れた欄は枠を青にして、どこで絞り込んでいるかを示す
 const controlActive = controlBase + "border-rn-primary";
 
@@ -29,6 +29,8 @@ const smallBtnBase =
 
 const chipBase =
   "rounded-[2px] border bg-white px-2.5 py-[5px] text-[12px] font-medium leading-[1.4] text-rn-text ";
+// 押せるチップはスマホで 40px の高さにする
+const chipTap = "inline-flex cursor-pointer items-center gap-1.5 max-[768px]:min-h-10 max-[768px]:px-3 ";
 
 const tagBase = "rounded-[2px] border border-rn-border px-2 py-0.5 text-[11px] font-medium leading-[1.5] text-rn-muted";
 
@@ -52,8 +54,8 @@ export const sx = {
     "grid grid-cols-[repeat(4,minmax(170px,1fr))] gap-2.5 max-[768px]:grid-cols-[repeat(2,minmax(0,1fr))]",
   control,
   controlActive,
-  select: control + " appearance-none pr-[34px]",
-  selectActive: controlActive + " appearance-none pr-[34px]",
+  select: control + " select-field pr-[28px]",
+  selectActive: controlActive + " select-field pr-[28px]",
 
   // 団体コンボボックス(重なる候補リストは枠線だけで区別する)
   combobox: "relative",
@@ -70,14 +72,16 @@ export const sx = {
   filterActions: "flex items-center justify-end gap-3 max-[768px]:flex-wrap max-[768px]:gap-2",
   filterActionBtn:
     "cursor-pointer border-0 bg-transparent px-1 py-2 text-[14px] font-medium leading-[1.5] text-rn-text underline " +
-    "hover:no-underline disabled:cursor-not-allowed disabled:opacity-55 max-[768px]:ml-auto",
+    "hover:no-underline disabled:cursor-not-allowed disabled:opacity-55 max-[768px]:ml-auto max-[768px]:min-h-10",
   // 主ボタン(1画面に1つ): 青地白文字
   resultsJump:
     "mr-auto inline-flex min-h-10 items-center rounded-rn-control border border-rn-primary bg-rn-primary px-5 py-2 " +
     "text-[14px] font-medium leading-[1.5] text-white no-underline hover:bg-rn-primary-dark hover:border-rn-primary-dark " +
     "hover:no-underline max-[768px]:mr-0 max-[768px]:w-full max-[768px]:justify-center",
+  // 0件のときは主ボタンの代わりに一文を出す
+  noMatch: "m-0 mr-auto text-[14px] font-medium leading-[1.5] text-rn-text max-[768px]:w-full",
   chips: "mt-3 flex flex-wrap gap-2",
-  chipClearable: chipBase + "inline-flex cursor-pointer items-center gap-1.5 border-rn-primary hover:bg-rn-surface-soft",
+  chipClearable: chipBase + chipTap + "border-rn-primary hover:bg-rn-surface-soft",
   chipEmpty: chipBase + "border-transparent px-0 text-rn-meta",
   chipClear: "inline-flex h-4 w-4 items-center justify-center leading-none text-rn-meta",
 
@@ -126,8 +130,8 @@ export const sx = {
   perPage: "inline-flex items-center gap-2 whitespace-nowrap",
   perPageLabel: "text-[12px] font-normal text-rn-meta",
   perPageSelect:
-    "h-[34px] rounded-rn-control border border-rn-border bg-white px-2.5 py-1 text-[13px] text-rn-text " +
-    "focus-visible:outline-2 focus-visible:outline-rn-primary",
+    "select-field h-[34px] rounded-rn-control border border-rn-border-control bg-white py-1 pl-2.5 pr-[28px] text-[13px] " +
+    "text-rn-text max-[768px]:min-h-10 focus-visible:outline-2 focus-visible:outline-rn-primary",
   tableScroll: "overflow-x-auto max-[768px]:hidden",
   th: "whitespace-nowrap",
   tr: "",
@@ -178,7 +182,7 @@ export const sx = {
   pagJump: "ml-1 inline-flex items-center gap-1.5",
   pagJumpLabel: "text-[12px] font-normal text-rn-meta",
   pagJumpInput:
-    "h-[34px] w-[68px] rounded-rn-control border border-rn-border px-2 py-1 text-[13px] text-rn-text " +
+    "h-[34px] w-[68px] rounded-rn-control border border-rn-border-control px-2 py-1 text-[13px] text-rn-text " +
     "[font-variant-numeric:tabular-nums] focus-visible:border-rn-primary focus-visible:outline-2 " +
-    "focus-visible:outline-rn-primary"
+    "focus-visible:outline-rn-primary max-[768px]:min-h-10"
 };

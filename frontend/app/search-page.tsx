@@ -715,7 +715,7 @@ export default function SearchPage() {
               aria-label="大会カテゴリ"
               data-ga-filter="competition_category"
             >
-              <option value="">大会カテゴリ(すべて)</option>
+              <option value="">カテゴリ(すべて)</option>
               {withCurrentOption(filterOptions.competition_categories, competitionCategory).map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -907,7 +907,11 @@ export default function SearchPage() {
         </section>
 
         <div className={sx.filterActions}>
-          {activeFilters.length > 0 && (
+          {activeFilters.length === 0 ? null : pagination.total_count === 0 && !loading && !isRefreshing ? (
+            <p className={sx.noMatch} role="status">
+              該当する記録がありません。条件を減らしてください。
+            </p>
+          ) : (
             <a className={sx.resultsJump} href="#results" data-testid="results-jump">
               該当 {pagination.total_count.toLocaleString()}件の結果へ移動 ↓
             </a>
@@ -1257,7 +1261,7 @@ export default function SearchPage() {
             前へ
           </button>
 
-          <div className={sx.pagPages} aria-label="ページ番号">
+          <nav className={sx.pagPages} aria-label="ページ番号">
             {pagination.total_pages <= 0 ? (
               <span className={sx.pagEmpty}>0 / 0</span>
             ) : (
@@ -1271,6 +1275,7 @@ export default function SearchPage() {
                     <button
                       type="button"
                       className={pageNumber === pagination.page ? sx.pageNumActive : sx.pageNum}
+                      aria-current={pageNumber === pagination.page ? "page" : undefined}
                       onClick={() => goToPage(pageNumber)}
                       disabled={loading}
                     >
@@ -1280,7 +1285,7 @@ export default function SearchPage() {
                 );
               })
             )}
-          </div>
+          </nav>
 
           <button
             type="button"

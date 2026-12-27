@@ -13,7 +13,7 @@ export const eventGrid = "mt-3 grid grid-cols-1 gap-x-10 gap-y-3 md:grid-cols-2"
 export const eventBlock = "border-t border-rn-border pt-3.5 pb-2";
 export const eventHeading = "m-0 flex items-baseline gap-2.5 text-[18px] font-bold leading-[1.5] text-rn-text";
 export const eventHeadingLink = "text-rn-text no-underline hover:underline";
-export const eventMore = "ml-auto whitespace-nowrap text-[12px] font-medium text-rn-meta no-underline hover:underline";
+export const eventMore = "ml-auto whitespace-nowrap text-[12px] font-medium text-rn-meta no-underline hover:underline max-md:inline-flex max-md:min-h-10 max-md:items-center";
 // グローバルの table { min-width: 980px; table-layout: fixed } を打ち消す(2列グリッドに収める)
 export const eventTable =
   "mt-2 w-full min-w-0 border-collapse text-[13px] leading-[1.5] [font-variant-numeric:tabular-nums] [table-layout:auto]";

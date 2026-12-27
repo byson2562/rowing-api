@@ -12,7 +12,7 @@ const base =
   "disabled:opacity-55 disabled:cursor-not-allowed";
 
 const sizeClass: Record<ButtonSize, string> = {
-  sm: "min-h-[34px] px-3.5 py-1.5 text-[13px] leading-[1.5]",
+  sm: "min-h-[34px] max-[768px]:min-h-10 px-3.5 py-1.5 text-[13px] leading-[1.5]",
   md: "min-h-10 px-5 py-2 text-[15px] leading-[1.5]"
 };
 

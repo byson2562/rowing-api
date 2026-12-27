@@ -33,7 +33,7 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 
 // デザインルール準拠の検索入力(高さ40px / radius 4px / focus-visibleリング)
 const searchInputClass =
-  "h-10 w-full max-w-[360px] rounded-rn-control border border-rn-border bg-white px-[11px] py-2 text-[14px] " +
+  "h-10 w-full max-w-[360px] rounded-rn-control border border-rn-border-control bg-white px-[11px] py-2 text-[14px] " +
   "text-rn-text focus-visible:border-rn-primary focus-visible:outline-2 focus-visible:outline-rn-primary";
 
 // 団体の一覧は新聞の段組み(上から下へ流してから次の段へ)。PC 3段・タブレット 2段・スマホ 1段。

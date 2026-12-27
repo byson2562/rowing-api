@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useState } from "react";
 
 import Button from "./ui/Button";
 import {
@@ -9,6 +9,8 @@ import {
   lpContactGrid,
   lpContactInput,
   lpContactLabel,
+  lpContactRequired,
+  lpContactSelect,
   lpContactTextarea
 } from "./lp/lp-classes";
 
@@ -32,7 +34,28 @@ function openMailFallback(subject: string, lines: string[]): void {
   window.location.href = `mailto:${FALLBACK_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-function SentMessage({ children }: { children: ReactNode }) {
+// 空欄はブラウザ標準の案内(required)に任せ、標準では通ってしまう空白だけの入力をここで止める
+function reportBlank(form: HTMLFormElement): boolean {
+  const blank = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[required], textarea[required]")].find(
+    (field) => field.value.trim() === ""
+  );
+  if (!blank) return false;
+  blank.setCustomValidity("入力してください。");
+  blank.reportValidity();
+  blank.addEventListener("input", () => blank.setCustomValidity(""), { once: true });
+  return true;
+}
+
+export function RequiredLabel({ children }: { children: ReactNode }) {
+  return (
+    <span>
+      {children}
+      <span className={lpContactRequired}>必須</span>
+    </span>
+  );
+}
+
+export function SentMessage({ children }: { children: ReactNode }) {
   return (
     <p
       className="mt-4 mb-0 border-t border-rn-border pt-4 text-[14px] leading-[1.7] text-rn-text"
@@ -43,7 +66,7 @@ function SentMessage({ children }: { children: ReactNode }) {
   );
 }
 
-function ErrorMessage() {
+export function ErrorMessage() {
   return (
     <p className="mt-2 mb-0 text-[13px] leading-[1.7] text-[#b42318]" role="alert">
       送信に失敗しました。時間をおいて再度お試しいただくか、メール(takumi.nakamura.by@gmail.com)でご連絡ください。
@@ -60,13 +83,9 @@ export function SponsorApplyForm() {
   const [message, setMessage] = useState("");
   const [state, setState] = useState<SubmitState>("idle");
 
-  const canSubmit = useMemo(() => {
-    return name.trim().length > 0 && email.trim().length > 0;
-  }, [name, email]);
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canSubmit || state === "sending") return;
+    if (state === "sending" || reportBlank(event.currentTarget)) return;
 
     const subject = "レガッタナビ スポンサー申し込み";
     if (!FORMSPREE_ID) {
@@ -111,17 +130,17 @@ export function SponsorApplyForm() {
     <form className={lpContactForm} onSubmit={handleSubmit}>
       <div className={lpContactGrid}>
         <label className={lpContactLabel}>
-          お名前
+          <RequiredLabel>お名前</RequiredLabel>
           <input className={lpContactInput} name="name" value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
         <label className={lpContactLabel}>
-          メールアドレス
+          <RequiredLabel>メールアドレス</RequiredLabel>
           <input className={lpContactInput} type="email" name="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </label>
       </div>
       <label className={lpContactLabel}>
         口数（一口 年5,000円）
-        <select className={lpContactInput} name="units" value={units} onChange={(event) => setUnits(event.target.value)}>
+        <select className={lpContactSelect} name="units" value={units} onChange={(event) => setUnits(event.target.value)}>
           {Array.from({ length: 10 }, (_, i) => `${i + 1}`).map((n) => (
             <option key={n} value={n}>
               {n}口（年{new Intl.NumberFormat("ja-JP").format(Number(n) * 5000)}円）
@@ -147,7 +166,7 @@ export function SponsorApplyForm() {
       <div className={lpContactActions}>
         <Button
           type="submit"
-          disabled={!canSubmit || state === "sending"}
+          disabled={state === "sending"}
           data-ga-event="sponsor_inquiry_click"
           data-ga-label="sponsor_apply_form_submit"
           data-ga-location="/sponsor"
@@ -166,13 +185,9 @@ export function ContactForm() {
   const [message, setMessage] = useState("");
   const [state, setState] = useState<SubmitState>("idle");
 
-  const canSubmit = useMemo(() => {
-    return name.trim().length > 0 && email.trim().length > 0 && message.trim().length > 0;
-  }, [name, email, message]);
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canSubmit || state === "sending") return;
+    if (state === "sending" || reportBlank(event.currentTarget)) return;
 
     const subject = "レガッタナビ お問い合わせ";
     if (!FORMSPREE_ID) {
@@ -209,23 +224,23 @@ export function ContactForm() {
     <form className={lpContactForm} onSubmit={handleSubmit}>
       <div className={lpContactGrid}>
         <label className={lpContactLabel}>
-          お名前
+          <RequiredLabel>お名前</RequiredLabel>
           <input className={lpContactInput} name="name" value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
         <label className={lpContactLabel}>
-          メールアドレス
+          <RequiredLabel>メールアドレス</RequiredLabel>
           <input className={lpContactInput} type="email" name="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </label>
       </div>
       <label className={lpContactLabel}>
-        お問い合わせ内容
+        <RequiredLabel>お問い合わせ内容</RequiredLabel>
         <textarea className={lpContactTextarea} name="message" value={message} onChange={(event) => setMessage(event.target.value)} rows={6} required />
       </label>
       {state === "error" && <ErrorMessage />}
       <div className={lpContactActions}>
         <Button
           type="submit"
-          disabled={!canSubmit || state === "sending"}
+          disabled={state === "sending"}
           data-ga-event="contact_click"
           data-ga-label="contact_form_submit"
           data-ga-location="/contact"
