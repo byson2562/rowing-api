@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { ShareXLink } from "../../../components/share-x-link";
 import ButtonLink from "../../../../components/ui/ButtonLink";
 import { ChampionsTable, CrewCell, championRows } from "../../../../components/results/champions-table";
+import { MedalBars, MedalLegend } from "../../../../components/results/medal-figures";
 import * as rc from "../../../../components/results/results-classes";
+import { organizationMedals } from "../../../../lib/medals";
 import {
   availableYears,
   competitionsByRecency,
@@ -119,6 +121,18 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
   const competitionPath = `/results/${params.year}/${encodeURIComponent(competition)}`;
   const champions = championRows(finalARows, competitionPath, prevWinners);
   const defendedCount = champions.filter((c) => c.defended).length;
+  // 団体別のメダル数(男女別)。1つだけの団体は優勝クルーの表と種目別の結果で足りるので、2つ以上の団体に絞る。
+  // 該当が3団体に満たない大会は、棒が1〜2本の図になるので出さない
+  const medalGroups = ["男子", "女子"]
+    .map((sex) => ({
+      sex,
+      rows: organizationMedals(finalARows.filter((row) => row.event_name.includes(sex))).filter(
+        (row) => row.gold + row.others >= 2
+      )
+    }))
+    .filter((group) => group.rows.length > 0);
+  const medalRows = medalGroups.flatMap((group) => group.rows);
+  const medalMax = Math.max(0, ...medalRows.map((row) => row.gold + row.others));
   const { main: shortName, coHosted } = splitCompetitionName(competition);
 
   const searchQuery = new URLSearchParams({ year: params.year, competition }).toString();
@@ -205,6 +219,26 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
             prevLabel={prevWinners ? `前年の優勝${interhigh ? "校" : "団体"}` : undefined}
           />
         </figure>
+
+        {medalRows.length >= 3 ? (
+          <figure id="medals" className={rc.figureRuled}>
+            <figcaption>
+              <span className={`block ${rc.figureTitle}`}>団体別のメダル数</span>
+              <span className={`block ${rc.figureSub}`}>
+                Final Aで3位以内に2つ以上入った{interhigh ? "学校" : "団体"}。優勝の多い順
+              </span>
+            </figcaption>
+            <MedalLegend />
+            <div className={`mt-4 ${rc.medalGroups}`}>
+              {medalGroups.map((group) => (
+                <div key={group.sex}>
+                  <p className={rc.medalGroupTitle}>{group.sex}</p>
+                  <MedalBars rows={group.rows} max={medalMax} />
+                </div>
+              ))}
+            </div>
+          </figure>
+        ) : null}
 
         <section id="events" className="static-section mt-14">
           <h2>種目別の結果</h2>

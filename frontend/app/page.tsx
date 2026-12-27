@@ -3,7 +3,10 @@ import Link from "next/link";
 
 import LegacySearchRedirect from "../components/home/legacy-search-redirect";
 import { ChampionsTable, championRows } from "../components/results/champions-table";
+import { MedalBars } from "../components/results/medal-figures";
+import * as rc from "../components/results/results-classes";
 import { articles } from "../lib/articles";
+import { topGoldOrganizations } from "../lib/medals";
 import { splitCompetitionName } from "../lib/results-core";
 import {
   allResults,
@@ -61,11 +64,12 @@ const dataItem = "border-b border-rn-border";
 const dataLink = "flex min-h-10 flex-col gap-1 py-4 pr-10 text-rn-text no-underline hover:underline";
 const dataName = "text-[18px] font-bold leading-[1.5]";
 const dataMeta = "text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
-// 一覧は PC 2列・それ以下 1列。左の列だけ右余白を取り、右の列は版面の右端まで罫線を引く
 // 最新の大会の種目別の優勝クルー。ホームで「何のサイトか」を中身で見せる
-const latestSection = "mt-14";
-// 3列の表を全幅に広げると間延びするので、記事・大会ページと同じ 760px に収める
-const latestBody = "max-w-[760px]";
+// 入口と同じ4分割の格子に載せ、表は3つ分、通算の優勝回数の図は4つ目の幅にそろえる
+const latestGrid = "mt-14 grid grid-cols-1 gap-y-12 lg:grid-cols-4";
+const latestBody = "max-w-[800px] lg:col-span-3 lg:pr-10";
+const goldsFigure = "m-0 max-w-[800px]";
+const goldsGroups = "grid grid-cols-1 gap-x-10 gap-y-6 sm:max-lg:grid-cols-2";
 const latestEyebrow = "m-0 text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 const latestTitle = "mt-1 mb-4 text-[24px] font-bold leading-[1.45] text-rn-text max-[640px]:text-[20px]";
 const latestTitleLink = "text-rn-text no-underline hover:underline";
@@ -78,6 +82,7 @@ function editionParts(name: string): string[] {
 }
 const latestMore = "mt-3 mb-0 text-[14px] leading-[1.6]";
 const latestMoreLink = "inline-flex min-h-10 items-center text-rn-text underline hover:no-underline";
+// 一覧は PC 2列・それ以下 1列。左の列だけ右余白を取り、右の列は版面の右端まで罫線を引く
 const listColumns = "mt-14 grid grid-cols-1 gap-y-10 lg:grid-cols-2";
 const listColumnLeft = "lg:pr-10";
 // 見出しの行。右端に一覧へのリンクを置く(行として並べると項目の1つに見えるため)
@@ -135,6 +140,14 @@ export default async function HomePage() {
     listAthleteResults()
   ]);
   const athleteCount = new Set(athleteRows.map((row) => row.crew_name)).size;
+
+  // 通算の優勝回数(2000m の大会)。団体どうしの比較は男女で分ける
+  const standardRows = await allResults();
+  const goldRankings = ["男子", "女子"].map((sex) => ({
+    sex,
+    rows: topGoldOrganizations(standardRows.filter((row) => row.event_name.includes(sex)), 5)
+  }));
+  const goldMax = Math.max(...goldRankings.flatMap((group) => group.rows.map((row) => row.gold)));
 
   const dataEntries = [
     { href: "/results", name: "大会結果", meta: `${summary.minYear}〜${summary.maxYear}年・${competitionCount}大会` },
@@ -245,31 +258,48 @@ export default async function HomePage() {
         </aside>
       ) : null}
 
-      {latest && latestChampions.length > 0 ? (
-        <section className={latestSection} aria-labelledby="latest-champions">
-          <p className={latestEyebrow}>
-            最新の大会の優勝クルー · {latest.year}年{formatDateRange(latest.scheduled.start, latest.scheduled.end)} ·{" "}
-            {latest.scheduled.venue}
-          </p>
-          <h2 id="latest-champions" className={latestTitle}>
-            <Link href={latestPath} className={latestTitleLink}>
-              {editionParts(splitCompetitionName(latest.competition).main).map((part) => (
-                <span key={part} className={noBreak}>
-                  {part}
-                </span>
-              ))}
-            </Link>
-          </h2>
-          <div className={latestBody}>
+      <div className={latestGrid}>
+        {latest && latestChampions.length > 0 ? (
+          <section className={latestBody} aria-labelledby="latest-champions">
+            <p className={latestEyebrow}>
+              最新の大会の優勝クルー · {latest.year}年{formatDateRange(latest.scheduled.start, latest.scheduled.end)} ·{" "}
+              {latest.scheduled.venue}
+            </p>
+            <h2 id="latest-champions" className={latestTitle}>
+              <Link href={latestPath} className={latestTitleLink}>
+                {editionParts(splitCompetitionName(latest.competition).main).map((part) => (
+                  <span key={part} className={noBreak}>
+                    {part}
+                  </span>
+                ))}
+              </Link>
+            </h2>
             <ChampionsTable rows={latestChampions} caption={`${latest.year}年 ${latest.competition} 種目別の優勝クルー`} />
             <p className={latestMore}>
               <Link href={latestPath} className={latestMoreLink}>
                 全種目の着順を見る
               </Link>
             </p>
+          </section>
+        ) : null}
+        <figure className={goldsFigure}>
+          <figcaption>
+            <span className={`block ${rc.figureTitle}`}>通算の優勝回数</span>
+            <span className={`block ${rc.figureSub}`}>
+              {summary.minYear}〜{summary.maxYear}年の全日本級の大会
+            </span>
+          </figcaption>
+          <div className={goldsGroups}>
+            {goldRankings.map((group) => (
+              <div key={group.sex}>
+                <p className={rc.medalGroupTitle}>{group.sex}</p>
+                <MedalBars rows={group.rows} max={goldMax} goldOnly />
+              </div>
+            ))}
           </div>
-        </section>
-      ) : null}
+          <p className={rc.figureNote}>名前の変わった団体は、当時の名前ごとに数えた。</p>
+        </figure>
+      </div>
 
       <div className={listColumns}>
         <section className={listColumnLeft}>

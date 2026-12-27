@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ShareXLink } from "../../components/share-x-link";
+import { MedalLegend, MedalYears } from "../../../components/results/medal-figures";
 import * as rc from "../../../components/results/results-classes";
+import { medalCounts, medalsByYear } from "../../../lib/medals";
 import {
+  availableYears,
   findOrganizationBySlug,
   getFilteredResults,
   hasRecordPage,
@@ -35,17 +38,6 @@ function decodeSlug(raw: string): string {
 export async function generateStaticParams(): Promise<Params[]> {
   const organizations = await listOrganizations();
   return organizations.map((name) => ({ slug: organizationSlug(name) }));
-}
-
-type MedalCounts = { gold: number; silver: number; bronze: number };
-
-function medalCounts(rows: ResultRecord[]): MedalCounts {
-  const finalA = rows.filter((row) => row.final_group === "Final A");
-  return {
-    gold: finalA.filter((row) => row.rank === 1).length,
-    silver: finalA.filter((row) => row.rank === 2).length,
-    bronze: finalA.filter((row) => row.rank === 3).length
-  };
 }
 
 export async function generateMetadata(props: { params: Promise<Params> }): Promise<Metadata> {
@@ -115,16 +107,11 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
     a.event_name.localeCompare(b.event_name, "ja")
   );
 
-  // 年度別戦績（新しい年から）
-  const yearMap = new Map<number, ResultRecord[]>();
-  standardRows.forEach((row) => {
-    const list = yearMap.get(row.year) ?? [];
-    list.push(row);
-    yearMap.set(row.year, list);
-  });
-  const yearSummaries = Array.from(yearMap.entries())
-    .sort((a, b) => b[0] - a[0])
-    .map(([year, list]) => ({ year, count: list.length, ...medalCounts(list) }));
+  // 年度別戦績。図は収録している全年を古い順に、表は記録のある年だけを新しい順に並べる
+  const medalYears = medalsByYear(standardRows, [...availableYears()].sort((a, b) => a - b));
+  const yearSummaries = medalYears.filter((year) => year.count > 0).reverse();
+  // メダルを取った年が1年だけなら、図にしても棒が1本立つだけなので出さない
+  const showMedalYears = medalYears.filter((year) => year.gold + year.silver + year.bronze > 0).length >= 2;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -201,6 +188,19 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
           </dd>
         </div>
       </dl>
+
+      {showMedalYears ? (
+        <figure className={rc.figure}>
+          <figcaption>
+            <span className={`block ${rc.figureTitle}`}>年ごとのメダル数</span>
+            <span className={`block ${rc.figureSub}`}>
+              {hasBoth ? "全日本級の大会の" : ""}Final Aで3位以内に入った数。棒の上の数字は合計
+            </span>
+          </figcaption>
+          <MedalLegend />
+          <MedalYears years={medalYears} label={`${organization}の年ごとのメダル数`} />
+        </figure>
+      ) : null}
 
       {interhighRows.length > 0 ? (
         <section className="static-section">

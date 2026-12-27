@@ -46,7 +46,11 @@ export const lead = "mt-6 mb-0 text-[17px] leading-[1.95] text-rn-text-body";
 // 統計 dl(3列。上罫線は墨、下罫線は灰)
 export const statsDl = "mt-9 mb-0 grid grid-cols-3 border-t border-rn-border-strong border-b border-rn-border";
 export const statsDl4 = "mt-9 mb-0 grid grid-cols-4 border-t border-rn-border-strong border-b border-rn-border max-[640px]:grid-cols-2";
-export const statsItem4 = "py-4 [&:nth-child(n+2)]:border-l [&:nth-child(n+2)]:border-rn-border [&:nth-child(n+2)]:pl-5 max-[640px]:[&:nth-child(3)]:border-l-0 max-[640px]:[&:nth-child(3)]:pl-0 max-[640px]:[&:nth-child(n+3)]:border-t max-[640px]:[&:nth-child(n+3)]:border-rn-border";
+// PC は4列(2つ目以降に縦線)、スマホは2列2段(右の列だけ縦線、下の段に横線)。幅ごとに排他で書く
+export const statsItem4 =
+  "py-4 min-[641px]:[&:nth-child(n+2)]:border-l min-[641px]:[&:nth-child(n+2)]:border-rn-border min-[641px]:[&:nth-child(n+2)]:pl-5 " +
+  "max-[640px]:[&:nth-child(even)]:border-l max-[640px]:[&:nth-child(even)]:border-rn-border max-[640px]:[&:nth-child(even)]:pl-5 " +
+  "max-[640px]:[&:nth-child(n+3)]:border-t max-[640px]:[&:nth-child(n+3)]:border-rn-border";
 export const statsItem = "py-4 [&+&]:border-l [&+&]:border-rn-border [&+&]:pl-5";
 export const statsKey = "text-[12px] leading-[1.5] text-rn-meta";
 export const statsValue = "mx-0 mt-1 mb-0 text-[32px] font-bold leading-[1.2] text-rn-text [font-variant-numeric:tabular-nums]";
@@ -80,3 +84,24 @@ export const championsCrew = `${championsCellBase} max-md:col-span-2 max-md:pb-1
 export const championsTime = `${championsCellBase} whitespace-nowrap text-right font-bold text-rn-text max-md:col-start-2 max-md:row-start-1`;
 export const championsPrev = `${championsCellBase} pr-0 text-[13px] text-rn-meta max-md:col-span-2 max-md:pb-1.5 max-md:text-[12px]`;
 export const championsDefended = "ml-1.5 font-medium text-rn-text";
+
+// ---- メダル数の図(団体ページ・大会ページ・ホーム)。青=優勝、灰青=2〜3位 ----
+export const medalLegend = "m-0 flex gap-x-3.5 text-[11px] leading-[1.4] text-rn-meta";
+export const medalLegendItem = "inline-flex items-center gap-1.5";
+export const medalLegendSwatch = "inline-block h-2.5 w-2.5";
+export const medalGroups = "grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2";
+export const medalGroupTitle = "mt-0 mb-2 text-[14px] font-bold leading-[1.5] text-rn-text";
+export const medalBars = "m-0 grid list-none gap-2.5 p-0";
+export const medalBarHead = "flex items-baseline justify-between gap-3 text-[13px] leading-[1.5]";
+// スマホでも押せる高さ(40px)
+export const medalBarLink =
+  "font-medium text-rn-text no-underline hover:underline max-md:inline-flex max-md:min-h-10 max-md:items-center";
+export const medalBarValue = "flex shrink-0 gap-2 text-rn-meta [font-variant-numeric:tabular-nums]";
+export const medalBarTrack = "mt-1 flex h-2.5 bg-rn-surface-soft max-md:mt-0";
+// 年ごとの縦棒。棒と年の目盛りで同じ列幅を使う
+const medalYearsColumns = "grid auto-cols-fr grid-flow-col gap-x-1.5 max-[640px]:gap-x-1";
+export const medalYearsGrid = `${medalYearsColumns} items-end border-b border-rn-border-strong`;
+export const medalYearsColumn = "flex flex-col justify-end";
+export const medalYearsTotal =
+  "mb-1 text-center text-[11px] leading-none text-rn-meta [font-variant-numeric:tabular-nums]";
+export const medalYearsAxis = `${medalYearsColumns} mt-2 text-center text-[11px] leading-[1.4] text-rn-meta [font-variant-numeric:tabular-nums]`;

@@ -7,6 +7,12 @@ import { siteUrl } from "../../../lib/site-url";
 import { ogImages } from "../../../lib/og-image";
 import { articleOg } from "../../../lib/og-targets";
 import {
+  articleBarFill,
+  articleBarLabel,
+  articleBarRow,
+  articleBarTrack,
+  articleBarValue,
+  articleChart,
   articleMeta,
   articleNote,
   articleNoteList,
@@ -93,6 +99,9 @@ export default async function UniversityChampionshipGuide() {
     .filter((r) => r.event_name === "男子エイト" && r.year >= 2009)
     .sort((a, b) => b.year - a.year);
   const menEightSpan = menEight.length;
+  const menEightCounts = new Map<string, number>();
+  menEight.forEach((r) => menEightCounts.set(r.organization, (menEightCounts.get(r.organization) ?? 0) + 1));
+  const menEightRanking = [...menEightCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"));
   const nihonMenEightWins = menEight.filter((r) => r.organization === "日本大学").length;
   const wasedaMenEightYears = menEight
     .filter((r) => r.organization === "早稲田大学")
@@ -214,6 +223,17 @@ export default async function UniversityChampionshipGuide() {
           <OrgLink name="中央大学" />(2019年)、<OrgLink name="仙台大学" />
           (2020年)、そして全日本選手権と合併開催だった2021年のNTT東日本(注記参照)です。早稲田は2025年に10年ぶりに勝ち、翌2026年も連覇しました。
         </p>
+        <div className={articleChart} role="img" aria-label={`男子エイトの優勝回数。${menEightRanking.map(([org, count]) => `${org}${count}回`).join("、")}`}>
+          {menEightRanking.map(([org, count]) => (
+            <div className={articleBarRow} key={org}>
+              <span className={articleBarLabel}>{org.replace(/大学$/, "大")}</span>
+              <span className={articleBarTrack}>
+                <span className={articleBarFill} style={{ width: `${(count / menEightRanking[0][1]) * 100}%` }} />
+              </span>
+              <span className={articleBarValue}>{count}</span>
+            </div>
+          ))}
+        </div>
         <div className={articleTableWrap}>
           <table className={articleTable}>
             <thead className={articleThead}>
