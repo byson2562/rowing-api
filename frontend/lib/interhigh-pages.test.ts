@@ -6,7 +6,6 @@ import {
   bestResult,
   compareRaceOrder,
   competitionsByRecency,
-  computeStats,
   distanceNote,
   filterResults,
   getDatasetSummary,
@@ -47,12 +46,6 @@ describe("距離の違うタイム", () => {
   it("1000m のタイムにだけ距離を添える", () => {
     expect(distanceNote(row(1, INTERHIGH, 235))).toBe("（1000m）");
     expect(distanceNote(row(1, FRESHMAN, 500))).toBe("");
-  });
-
-  it("優勝タイムの推移で平均しない。1000m だけに絞ったときは 1000m で出す", () => {
-    const rows = [row(1_025_001, INTERHIGH, 235), row(1, FRESHMAN, 500)];
-    expect(computeStats(rows, "winner_time_trend")).toEqual([{ label: "2025", value: 500 }]);
-    expect(computeStats(rows.slice(0, 1), "winner_time_trend")).toEqual([{ label: "2025", value: 235 }]);
   });
 
   it("タイムの範囲で絞るときは 2000m だけを見る", () => {

@@ -12,8 +12,6 @@ import {
   BarChart,
   CartesianGrid,
   LabelList,
-  Line,
-  LineChart,
   Tooltip,
   XAxis,
   YAxis
@@ -22,7 +20,6 @@ import {
   allResults,
   availableYears,
   buildFilterOptions,
-  computeStats,
   distanceNote,
   filterResults,
   getDatasetSummary,
@@ -34,8 +31,7 @@ import {
   type FiltersResponse,
   type Pagination,
   type QueryFilters,
-  type ResultRecord,
-  type StatPoint
+  type ResultRecord
 } from "../lib/results-data";
 import { searchHeadState, type SearchHeadState } from "../lib/search-meta";
 import { siteUrl } from "../lib/site-url";
@@ -72,30 +68,6 @@ const EMPTY_FILTER_OPTIONS: FilterOptionsResponse = {
   events: [],
   organizations: []
 };
-
-// 競漕記録の慣例表記 m:ss.cc（例 6:12.08）
-function formatSecondsToTime(totalSeconds: number): string {
-  const safeSeconds = Number.isFinite(totalSeconds) ? totalSeconds : 0;
-  let minutes = Math.floor(safeSeconds / 60);
-  let seconds = Math.floor(safeSeconds % 60);
-  let centiseconds = Math.round((safeSeconds - Math.floor(safeSeconds)) * 100);
-  if (centiseconds >= 100) {
-    centiseconds -= 100;
-    seconds += 1;
-  }
-  if (seconds >= 60) {
-    seconds -= 60;
-    minutes += 1;
-  }
-  return `${minutes}:${seconds.toString().padStart(2, "0")}.${centiseconds.toString().padStart(2, "0")}`;
-}
-
-function formatSecondsForAxis(totalSeconds: number): string {
-  const safeSeconds = Number.isFinite(totalSeconds) ? totalSeconds : 0;
-  const minutes = Math.floor(safeSeconds / 60);
-  const seconds = Math.floor(safeSeconds % 60);
-  return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-}
 
 type WrappedXAxisTickProps = {
   x?: number;
@@ -210,10 +182,8 @@ export default function SearchPage() {
   const [pageInput, setPageInput] = useState(initialPage.toString());
   const organizationGoldChartRef = useRef<HTMLDivElement | null>(null);
   const organizationMedalChartRef = useRef<HTMLDivElement | null>(null);
-  const winnerTrendChartRef = useRef<HTMLDivElement | null>(null);
   const [organizationGoldChartWidth, setOrganizationGoldChartWidth] = useState(0);
   const [organizationMedalChartWidth, setOrganizationMedalChartWidth] = useState(0);
-  const [winnerTrendChartWidth, setWinnerTrendChartWidth] = useState(0);
   const lastAnalyticsSnapshotRef = useRef("");
   const searchExecutionStorageKey = "rowingapi_search_execution_keys_v1";
 
@@ -300,11 +270,6 @@ export default function SearchPage() {
       topEight(medalRows.filter((row) => row.gold > 0).map((row) => ({ label: row.organization, value: row.gold }))),
     [medalRows]
   );
-  const winnerTrend = useMemo<StatPoint[]>(
-    () => (event ? computeStats(filtered, "winner_time_trend") : []),
-    [event, filtered]
-  );
-
   // セレクトの選択肢は q と順位を除いた条件から作る(従来の /filters API と同じ条件)
   const filterOptions = useMemo<FilterOptionsResponse>(() => {
     if (dataset === null) return EMPTY_FILTER_OPTIONS;
@@ -351,7 +316,6 @@ export default function SearchPage() {
     const updateChartWidths = () => {
       setOrganizationGoldChartWidth(Math.floor(organizationGoldChartRef.current?.clientWidth ?? 0));
       setOrganizationMedalChartWidth(Math.floor(organizationMedalChartRef.current?.clientWidth ?? 0));
-      setWinnerTrendChartWidth(Math.floor(winnerTrendChartRef.current?.clientWidth ?? 0));
     };
 
     updateChartWidths();
@@ -368,7 +332,6 @@ export default function SearchPage() {
 
     observe(organizationGoldChartRef.current);
     observe(organizationMedalChartRef.current);
-    observe(winnerTrendChartRef.current);
 
     window.addEventListener("resize", updateChartWidths);
     window.addEventListener("orientationchange", updateChartWidths);
@@ -378,10 +341,9 @@ export default function SearchPage() {
       window.removeEventListener("resize", updateChartWidths);
       window.removeEventListener("orientationchange", updateChartWidths);
     };
-    // 優勝タイム推移カードは種目選択時のみマウント、チャート群はモバイルで
-    // 折りたたみからの表示切替があるため、どちらの変化でも幅を再計測する
+    // チャート群はモバイルで折りたたみからの表示切替があるため、切り替えのたびに幅を再計測する
     // （display:none→表示の遷移ではResizeObserverの発火が保証されない）
-  }, [event, chartsExpanded]);
+  }, [chartsExpanded]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof navigator === "undefined") return;
@@ -542,9 +504,6 @@ export default function SearchPage() {
     return "現在のフィルタ条件では該当データがありません。条件を一部解除してください。";
   }, [activeFilters.length, results.length]);
   const showChartLoading = isRefreshing || loading;
-  // 1点だけの折れ線は推移として意味がないため、2点以上でのみチャートを描画する
-  const winnerTrendHasData = Boolean(event && winnerTrend.length > 1);
-  const winnerTrendSingle = event && winnerTrend.length === 1 ? winnerTrend[0] : null;
   const northStarValue = results.length;
 
   const emitAnalyticsEvent = (eventName: string, params: Record<string, string | number | boolean>) => {
@@ -1013,7 +972,7 @@ export default function SearchPage() {
           aria-expanded={chartsExpanded}
           onClick={() => setChartsExpanded((prev) => !prev)}
         >
-          {chartsExpanded ? "グラフを閉じる ▲" : "グラフを見る（メダル数・優勝タイム推移） ▼"}
+          {chartsExpanded ? "グラフを閉じる ▲" : "グラフを見る（メダル数・優勝回数） ▼"}
         </button>
       </div>
 
@@ -1096,46 +1055,6 @@ export default function SearchPage() {
           </div>
           {tiedGolds > 0 ? <p className={sx.chartTiedNote}>8番目と同じ回数の団体が、ほかに{tiedGolds}ある</p> : null}
         </article>
-
-        {/* 種目未選択時は大きな空状態が一等地を占有するだけなのでカードごと出さない */}
-        {event && (
-        <article className={sx.winnerTrendCard} data-ga-event="chart_interaction" data-ga-label="winner_trend_chart" data-ga-location="/">
-          <div className={sx.chartCardHead}>
-            <h2 className={sx.chartCardTitle}>優勝タイム推移</h2>
-            <span className={sx.chartCardCaption}>{event}</span>
-          </div>
-          <div className={winnerTrendHasData ? sx.winnerTrendWrap : sx.winnerTrendWrapNoData} ref={winnerTrendChartRef}>
-            {winnerTrendHasData ? (
-              winnerTrendChartWidth > 0 ? (
-                <LineChart width={winnerTrendChartWidth} height={260} data={winnerTrend}>
-                  <CartesianGrid vertical={false} stroke={CHART_GRID} />
-                  <XAxis dataKey="label" tick={CHART_TICK} tickLine={false} />
-                  {/* タイム差が読めるようY軸は0起点にせずデータ範囲へフィットさせる */}
-                  <YAxis tickFormatter={formatSecondsForAxis} domain={["dataMin - 5", "dataMax + 5"]} tick={CHART_TICK} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(value) => formatSecondsToTime(Number(value))} contentStyle={CHART_TOOLTIP_STYLE} />
-                  <Line isAnimationActive={false} type="monotone" dataKey="value" stroke={CHART_BLUE} strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: CHART_BLUE }} activeDot={{ r: 5 }} />
-                </LineChart>
-              ) : null
-            ) : winnerTrendSingle ? (
-              <div className={`${sx.chartEmpty} ${sx.chartEmptyNoData} ${sx.chartSinglePoint}`}>
-                <p className={sx.singlePointValue}>
-                  {winnerTrendSingle.label}年の優勝タイム(平均): <strong className={sx.singlePointStrong}>{formatSecondsToTime(winnerTrendSingle.value)}</strong>
-                </p>
-                <p className={sx.singlePointHint}>年フィルタを解除すると、年ごとの推移を表示できます</p>
-              </div>
-            ) : (
-              <div className={`${sx.chartEmpty} ${sx.chartEmptyNoData}`}>{event ? "No data" : "種目を選択してください (No data)"}</div>
-            )}
-            {showChartLoading ? (
-              <div className={sx.chartLoading} role="status" aria-live="polite">
-                <span className={sx.chartSpinner} aria-hidden="true" />
-                <span>Loading...</span>
-              </div>
-            ) : null}
-          </div>
-        </article>
-        )}
-
       </section>
 
       <section id="results" className={`${sx.tableCard}${isRefreshing ? " opacity-70" : ""}`}>

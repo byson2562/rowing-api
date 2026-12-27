@@ -51,7 +51,6 @@ export type QueryFilters = {
   time_to?: string;
 };
 
-export type StatPoint = { label: string; value: number };
 
 export type StatsGroupBy =
   | "year_count"
@@ -379,76 +378,6 @@ export function buildFilterOptions(base: ResultRecord[], filters: QueryFilters, 
     organizations: uniqueSorted(organizationsRelation.map((row) => row.organization)),
     affiliation_types: [hasStudent ? "学生" : "", hasSocial ? "社会人" : ""].filter(Boolean),
   };
-}
-
-function countByLabel(rows: ResultRecord[], pick: (row: ResultRecord) => string): Map<string, number> {
-  const map = new Map<string, number>();
-  rows.forEach((row) => {
-    const label = pick(row);
-    map.set(label, (map.get(label) ?? 0) + 1);
-  });
-  return map;
-}
-
-/** 絞り込み済みの行から集計を作る(検索ページの図と、ビルド時の集計で共用) */
-export function computeStats(filtered: ResultRecord[], groupBy: string): StatPoint[] {
-  if (groupBy === "year_count") {
-    return Array.from(countByLabel(filtered, (row) => String(row.year)).entries())
-      .sort((a, b) => Number(a[0]) - Number(b[0]))
-      .map(([label, value]) => ({ label, value }));
-  }
-
-  if (groupBy === "organization_medals") {
-    return Array.from(
-      countByLabel(
-        filtered.filter((row) => row.final_group === "Final A" && [1, 2, 3].includes(row.rank)),
-        (row) => row.organization,
-      ).entries(),
-    )
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([label, value]) => ({ label, value }));
-  }
-
-  if (groupBy === "organization_golds") {
-    return Array.from(
-      countByLabel(
-        filtered.filter((row) => row.final_group === "Final A" && row.rank === 1),
-        (row) => row.organization,
-      ).entries(),
-    )
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([label, value]) => ({ label, value }));
-  }
-
-  if (groupBy === "event_count") {
-    return Array.from(countByLabel(filtered, (row) => row.event_name).entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([label, value]) => ({ label, value }));
-  }
-
-  if (groupBy === "winner_time_trend") {
-    const allWinners = filtered.filter((row) => row.final_group === "Final A" && row.rank === 1);
-    // 距離の違うタイムを平均しない。2000m の行があればそれだけ、インターハイだけに絞ったときは 1000m で出す
-    const standardWinners = allWinners.filter(isStandardDistance);
-    const winners = standardWinners.length > 0 ? standardWinners : allWinners;
-    const group = new Map<number, number[]>();
-    winners.forEach((row) => {
-      const list = group.get(row.year) ?? [];
-      list.push(row.time_seconds);
-      group.set(row.year, list);
-    });
-    return Array.from(group.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([year, values]) => ({
-        label: String(year),
-        value: Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(2)),
-      }));
-  }
-
-  return [];
 }
 
 // 団体名には「CRIMSON/GANG」のように「/」を含むものがあり、URLパスセグメントに

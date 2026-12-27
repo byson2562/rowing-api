@@ -10,7 +10,6 @@ import {
   INTERHIGH_CATEGORY,
   buildFilterOptions,
   competitionSeriesKey,
-  computeStats,
   filterResults,
   filtersKey,
   isAthleteRecord,
@@ -21,8 +20,7 @@ import {
   uniqueSorted,
   type FiltersResponse,
   type QueryFilters,
-  type ResultRecord,
-  type StatPoint
+  type ResultRecord
 } from "./results-core";
 import { importInterhighYear, interhighTotalCount, interhighYears } from "./interhigh-loader";
 
@@ -61,7 +59,6 @@ const QUERY_CACHE_TTL_MS = 30_000;
 const QUERY_CACHE_MAX = 200;
 const filteredResultsCache = new Map<string, CacheEntry<ResultRecord[]>>();
 const filtersResponseCache = new Map<string, CacheEntry<FiltersResponse>>();
-const statsCache = new Map<string, CacheEntry<StatPoint[]>>();
 
 export function availableYears(): number[] {
   return [...AVAILABLE_YEARS].sort((a, b) => b - a);
@@ -200,13 +197,6 @@ export async function buildFiltersResponse(filters: QueryFilters): Promise<Filte
   const cached = cacheGet(filtersResponseCache, key);
   if (cached) return cached;
   return cacheSet(filtersResponseCache, key, buildFilterOptions(await allResults(filters), filters, AVAILABLE_YEARS));
-}
-
-export async function buildStats(groupBy: string, filters: QueryFilters): Promise<StatPoint[]> {
-  const cacheKey = `${groupBy}|${filtersKey(filters)}`;
-  const cached = cacheGet(statsCache, cacheKey);
-  if (cached) return cached;
-  return cacheSet(statsCache, cacheKey, computeStats(await getFilteredResults(filters), groupBy));
 }
 
 // 団体・選手の一覧はインターハイも含める(高校・高校生のページを作るため)。タイムを比べるときは

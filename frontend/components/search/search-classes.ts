@@ -101,20 +101,12 @@ export const sx = {
     "relative z-[1] mt-10 grid grid-cols-[repeat(12,minmax(0,1fr))] items-start gap-x-10 gap-y-10 " +
     "transition-[opacity,transform] duration-200 motion-reduce:transition-none max-[768px]:grid-cols-1",
   chartCard: chartBlockBase + "col-[span_6]",
-  winnerTrendCard: chartBlockBase + "col-span-full",
   chartCardHead: "flex items-baseline justify-between gap-2.5",
   chartCardTitle: "mb-3 mt-0 text-[16px] font-bold leading-[1.5] text-rn-text",
   chartTiedNote: "mt-2 mb-0 text-[12px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]",
   chartCardCaption: "text-[13px] font-normal text-rn-meta",
   chartWrap: "relative h-[260px] w-full max-[768px]:h-[228px]",
-  winnerTrendWrap: "relative h-[260px] w-full max-[768px]:h-[210px]",
-  winnerTrendWrapNoData: "relative h-[120px] w-full max-[768px]:h-[110px]",
   chartEmpty: "grid h-full w-full place-items-center text-[13px] text-rn-meta",
-  chartEmptyNoData: "whitespace-normal text-center max-[768px]:text-[12px]",
-  chartSinglePoint: "gap-1.5 p-3",
-  singlePointValue: "m-0 text-center text-[15px] text-rn-text",
-  singlePointStrong: "text-[1.3em] font-bold text-rn-text [font-variant-numeric:tabular-nums]",
-  singlePointHint: "m-0 text-center text-[12px] font-normal text-rn-meta",
   chartLoading:
     "pointer-events-none absolute inset-0 flex items-center justify-center gap-2.5 " +
     "bg-[rgba(255,255,255,0.6)] text-[13px] font-medium text-rn-text",
