@@ -110,6 +110,7 @@ OG画像(`frontend/app/og/route.tsx`)も同じ値(白地・墨の見出し・左
 - **セグメント**(すべて/男子/女子): 間を空けて並べるボタンなので radius 4、選択=青地白文字、非選択=1px `rn-border` 枠。ページ番号の現在地も青地。
 - **入力欄**: 条件を入れた欄と、絞り込み中のチップは枠を青にして、どこで絞っているかを示す。
 - **ロゴ**: 「レガッタナビ」の6文字を、favicon の「レ」と同じ均一な太さの直線と水平に切った端で描いたもの。色は青(`rn-primary`)。形の元は `frontend/components/brand/logo.json` だけで、ヘッダー(`SiteLogo`、高さ20px)とOG画像が読む。favicon は青のタイルに白の「レ」。普通の書体で打ち直さない。
+- **選択欄を開いたときの一覧**: `.select-field`(`globals.css`)が `appearance: base-select` で描く。白地・`rn-border` の1px枠・角丸0・影なし、項目 14px、選択中と hover は `rn-surface-soft`(選択中は太字)。団体の候補リストと同じ見た目。未対応のブラウザとスマホ・タブレットは OS 標準の一覧のまま。
 - **チップ**(絞り込み条件): 1px枠、radius 2、12px。pill にしない。
 - **順位バッジ**: 直径26の円、12px/700。1位=青地白文字 / 2〜3位=灰青地 `rn-primary-soft` 墨文字 / 4位以下=`rn-surface-soft` 地 `rn-muted` 文字。金銀銅は廃止。**青と灰青は Final A の着順と歴代順位だけ**。Final B は1着でも優勝ではないので全順位を薄灰にする(`rankBadgeClass(rank, finalGroup)`)。
 - **優勝の数字**(団体・選手ページの統計欄): 1回以上なら青(`statsWinsClass`)、0回は墨。2位・3位・件数は墨のまま。
