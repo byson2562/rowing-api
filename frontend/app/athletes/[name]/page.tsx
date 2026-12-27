@@ -232,7 +232,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                 <thead>
                   <tr>
                     <th>種目</th>
-                    <th>自己ベスト</th>
+                    <th className="cell-value">自己ベスト</th>
                     <th>年</th>
                     <th>大会</th>
                   </tr>
@@ -272,7 +272,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                   <th>年</th>
                   <th>大会</th>
                   <th>順位</th>
-                  <th className="text-right">タイム</th>
+                  <th className="cell-value">タイム</th>
                   <th>所属</th>
                 </tr>
               </thead>
@@ -294,7 +294,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                     <td className="cell-rank">
                       <span className={rc.rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                     </td>
-                    <td className="cell-value text-right">
+                    <td className="cell-value">
                       {row.time_display}
                     </td>
                     <td className="cell-sub">

@@ -7,6 +7,7 @@ import { rankBadgeClass } from "./results-classes";
 
 const ROW_H = 32;
 const MIN_COL_W = 42;
+const AXIS_W = 32;
 
 // 大会名を軸ラベル用の短い呼び名にする
 export function competitionShortLabel(name: string): string {
@@ -25,15 +26,16 @@ export function RankTimeline({ races, label }: { races: ResultRecord[]; label: s
   const maxRank = Math.max(6, ...ordered.map((race) => race.rank));
   const rowsStyle = { gridTemplateRows: `repeat(${maxRank}, ${ROW_H}px)` };
   const colsStyle = {
-    gridTemplateColumns: `32px repeat(${ordered.length}, minmax(${MIN_COL_W}px, 1fr))`
+    gridTemplateColumns: `${AXIS_W}px repeat(${ordered.length}, minmax(${MIN_COL_W}px, 1fr))`
   };
   const summary = ordered.map((race) => `${race.year}年${competitionShortLabel(race.competition_name)} ${race.rank}位`).join("、");
 
   return (
-    <div className="overflow-x-auto" role="img" aria-label={`${label}。${summary}`}>
-      <div className="min-w-0">
+    // 幅に入りきらないときは最新のレースから見せる。rtl の箱は右端から表示が始まるので、JS を使わずに済む
+    <div className="overflow-x-auto [direction:rtl]" role="img" aria-label={`${label}。${summary}`}>
+      <div className="[direction:ltr]" style={{ minWidth: AXIS_W + ordered.length * MIN_COL_W }}>
         <div className="grid" style={colsStyle}>
-          <div className="grid text-[11px] leading-none text-rn-meta [font-variant-numeric:tabular-nums]" style={rowsStyle} aria-hidden="true">
+          <div className="sticky left-0 z-[1] grid bg-white text-[11px] leading-none text-rn-meta [font-variant-numeric:tabular-nums]" style={rowsStyle} aria-hidden="true">
             {Array.from({ length: maxRank }, (_, i) => (
               <span key={i} className="flex items-center">
                 {i + 1}位
@@ -53,7 +55,7 @@ export function RankTimeline({ races, label }: { races: ResultRecord[]; label: s
           style={colsStyle}
           aria-hidden="true"
         >
-          <span />
+          <span className="sticky left-0 z-[1] bg-white" />
           {ordered.map((race) => (
             <span key={race.id}>
               {race.year}

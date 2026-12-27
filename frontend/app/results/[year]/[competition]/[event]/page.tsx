@@ -185,7 +185,7 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
                   <th>順位</th>
                   <th>クルー</th>
                   <th>団体</th>
-                  <th>タイム{distanceNote(rows[0])}</th>
+                  <th className="cell-value">タイム{distanceNote(rows[0])}</th>
                 </tr>
               </thead>
               <tbody>

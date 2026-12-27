@@ -41,12 +41,12 @@ export function championRows(
 export function CrewCell({ row }: { row: ResultRecord }) {
   if (isAthleteRecord(row)) {
     return (
-      <>
+      <span className={rc.crewAthlete}>
         <Link href={`/athletes/${encodeURIComponent(row.crew_name)}`} className={rc.crewName}>
           {row.crew_name}
         </Link>
         <span className={rc.crewOrg}> · {row.organization}</span>
-      </>
+      </span>
     );
   }
   return (

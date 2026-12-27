@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ChampionsTable, championRows } from "../../../components/results/champions-table";
+import * as rc from "../../../components/results/results-classes";
 import {
   availableYears,
   competitionsByRecency,
@@ -70,8 +72,9 @@ export default async function YearResultsPage(props: { params: Promise<Params> }
 
   const sections = competitions.map((competition) => ({
     competition,
-    champions: rows.filter(
-      (row) => row.competition_name === competition && row.final_group === "Final A" && row.rank === 1
+    champions: championRows(
+      rows.filter((row) => row.competition_name === competition),
+      `/results/${year}/${encodeURIComponent(competition)}`
     )
   }));
 
@@ -124,31 +127,12 @@ export default async function YearResultsPage(props: { params: Promise<Params> }
           <h2>
             <Link href={`/results/${year}/${encodeURIComponent(section.competition)}`}>{section.competition}</Link>
           </h2>
-          <div className="static-table-wrap">
-            <table className="static-table is-rows">
-              <caption className="static-table-caption">
-                種目別の優勝クルー（Final A 1位）
-                {section.champions[0] ? distanceNote(section.champions[0]) : ""}
-              </caption>
-              <thead>
-                <tr>
-                  <th>種目</th>
-                  <th>優勝クルー</th>
-                  <th>団体</th>
-                  <th>タイム</th>
-                </tr>
-              </thead>
-              <tbody>
-                {section.champions.map((row) => (
-                  <tr key={row.id}>
-                    <td className="cell-main">{row.event_name}</td>
-                    <td className="cell-sub text-rn-text">{row.crew_name}</td>
-                    <td className={row.crew_name.startsWith(row.organization) ? "cell-pc" : "cell-sub"}>{row.organization}</td>
-                    <td className="cell-value">{row.time_display}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <p className={rc.figureSub}>
+            種目別の優勝クルー（Final A 1位）
+            {section.champions[0] ? distanceNote(section.champions[0].winner) : ""}
+          </p>
+          <div className={rc.championsWrap}>
+            <ChampionsTable rows={section.champions} caption={`${year}年 ${section.competition} 種目別の優勝クルー`} />
           </div>
           <p className="static-more">
             <Link href={`/results/${year}/${encodeURIComponent(section.competition)}`}>

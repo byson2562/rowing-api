@@ -216,7 +216,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
                   <th>種目</th>
                   <th>選手</th>
                   <th>順位</th>
-                  <th>タイム</th>
+                  <th className="cell-value">タイム</th>
                 </tr>
               </thead>
               <tbody>
@@ -262,7 +262,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
                 <thead>
                   <tr>
                     <th>種目</th>
-                    <th>ベストタイム</th>
+                    <th className="cell-value">ベストタイム</th>
                     <th>年</th>
                     <th>大会</th>
                   </tr>

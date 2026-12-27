@@ -110,6 +110,14 @@ function withCurrentOption(options: string[], current: string): string[] {
   return [current, ...options];
 }
 
+// 多い順の8件と、8件目と同じ数なのに図に入らなかった件数
+function topEight<T extends { value: number }>(rows: T[]): { top: T[]; tied: number } {
+  const sorted = [...rows].sort((a, b) => b.value - a.value);
+  const top = sorted.slice(0, 8);
+  const last = top[top.length - 1];
+  return { top, tied: last ? sorted.slice(8).filter((row) => row.value === last.value).length : 0 };
+}
+
 function truncateLabel(label: string, maxChars = 6): string {
   if (label.length <= maxChars) return label;
   return `${label.slice(0, maxChars)}…`;
@@ -274,15 +282,24 @@ export default function SearchPage() {
   const pagination: Pagination = payload.pagination;
 
   // 合計の多い順に、優勝(青)と 2〜3位(灰青)を積み上げる
-  const topOrganizationMedals = useMemo(
+  const medalRows = useMemo(() => organizationMedals(filtered), [filtered]);
+  const { top: topOrganizationMedals, tied: tiedMedals } = useMemo(
     () =>
-      organizationMedals(filtered)
-        .map((row) => ({ label: row.organization, gold: row.gold, others: row.others, value: row.gold + row.others }))
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 8),
-    [filtered]
+      topEight(
+        medalRows.map((row) => ({
+          label: row.organization,
+          gold: row.gold,
+          others: row.others,
+          value: row.gold + row.others
+        }))
+      ),
+    [medalRows]
   );
-  const organizationGolds = useMemo<StatPoint[]>(() => computeStats(filtered, "organization_golds"), [filtered]);
+  const { top: topOrganizationGolds, tied: tiedGolds } = useMemo(
+    () =>
+      topEight(medalRows.filter((row) => row.gold > 0).map((row) => ({ label: row.organization, value: row.gold }))),
+    [medalRows]
+  );
   const winnerTrend = useMemo<StatPoint[]>(
     () => (event ? computeStats(filtered, "winner_time_trend") : []),
     [event, filtered]
@@ -307,7 +324,6 @@ export default function SearchPage() {
     );
   }, [dataset, filters, sourceRows]);
 
-  const topOrganizationGolds = useMemo(() => organizationGolds.slice(0, 8), [organizationGolds]);
   const genderTabOptions = useMemo(() => {
     const options = new Set(["男子", "女子"]);
     filterOptions.genders
@@ -1004,7 +1020,7 @@ export default function SearchPage() {
       <section className={`${sx.cards}${isRefreshing ? " opacity-70" : ""}${chartsExpanded ? "" : " max-[768px]:hidden"}`}>
         <article className={sx.chartCard} data-ga-event="chart_interaction" data-ga-label="organization_medals_chart" data-ga-location="/">
           <div className={sx.chartCardHead}>
-            <h2 className={sx.chartCardTitle}>団体別メダル数(Top8)</h2>
+            <h2 className={sx.chartCardTitle}>団体別メダル数(上位8団体)</h2>
             <MedalLegend />
           </div>
           <div className={sx.chartWrap} ref={organizationMedalChartRef} style={{ height: organizationBarChartHeight }}>
@@ -1039,12 +1055,13 @@ export default function SearchPage() {
               </div>
             ) : null}
           </div>
+          {tiedMedals > 0 ? <p className={sx.chartTiedNote}>8番目と同じ数の団体が、ほかに{tiedMedals}ある</p> : null}
         </article>
 
         <article className={sx.chartCard} data-ga-event="chart_interaction" data-ga-label="organization_golds_chart" data-ga-location="/">
           <div className={sx.chartCardHead}>
-            <h2 className={sx.chartCardTitle}>団体別金メダル数(Top8)</h2>
-            <span className={sx.chartCardCaption}>Final A集計</span>
+            <h2 className={sx.chartCardTitle}>団体別の優勝回数(上位8団体)</h2>
+            <span className={sx.chartCardCaption}>Final A 1位</span>
           </div>
           <div className={sx.chartWrap} ref={organizationGoldChartRef} style={{ height: organizationBarChartHeight }}>
             {topOrganizationGolds.length > 0 && organizationGoldChartWidth > 0 ? (
@@ -1059,7 +1076,7 @@ export default function SearchPage() {
                 <XAxis type="category" dataKey="label" interval={0} height={52} tick={renderWrappedXAxisTick} />
                 <YAxis type="number" allowDecimals={false} width={40} tick={CHART_TICK} tickMargin={2} axisLine={false} tickLine={false} />
                 <Tooltip
-                  formatter={(value) => [`${value}個`, "金メダル"]}
+                  formatter={(value) => [`${value}回`, "優勝"]}
                   labelFormatter={(label) => `団体: ${label}`}
                   contentStyle={CHART_TOOLTIP_STYLE}
                 />
@@ -1077,6 +1094,7 @@ export default function SearchPage() {
               </div>
             ) : null}
           </div>
+          {tiedGolds > 0 ? <p className={sx.chartTiedNote}>8番目と同じ回数の団体が、ほかに{tiedGolds}ある</p> : null}
         </article>
 
         {/* 種目未選択時は大きな空状態が一等地を占有するだけなのでカードごと出さない */}

@@ -141,7 +141,7 @@ export default async function EventRecordsPage(props: { params: Promise<Params> 
             <thead>
               <tr>
                 <th>歴代</th>
-                <th>タイム</th>
+                <th className="cell-value">タイム</th>
                 <th>クルー</th>
                 <th>団体</th>
                 <th>年</th>

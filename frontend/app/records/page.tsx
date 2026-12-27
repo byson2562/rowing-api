@@ -106,7 +106,7 @@ export default async function RecordsIndexPage() {
               <thead>
                 <tr>
                   <th>種目</th>
-                  <th>最速タイム</th>
+                  <th className="cell-value">最速タイム</th>
                   <th>団体</th>
                   <th>年</th>
                 </tr>

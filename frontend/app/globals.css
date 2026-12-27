@@ -395,7 +395,7 @@ thead th {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 18px 0 4px;
+  margin: 18px 0 20px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -482,6 +482,11 @@ thead th {
      固定レイアウトだと列数の多い静的テーブルで長い大会名がセルからはみ出す */
   table-layout: auto;
   min-width: 0;
+}
+
+/* タイムの列は見出しごと右寄せにして桁をそろえる */
+.static-table .cell-value {
+  text-align: right;
 }
 
 .static-table tbody tr:hover {

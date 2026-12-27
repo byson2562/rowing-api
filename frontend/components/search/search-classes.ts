@@ -8,7 +8,7 @@
 //  - 状態変化(.open/.active/.is-refreshing 等)は条件分岐でクラス文字列を切り替える。
 
 const controlBase =
-  "h-10 w-full rounded-rn-control border bg-white px-[11px] py-2 text-[14px] leading-[1.5] " +
+  "h-10 w-full rounded-rn-control border bg-white px-[11px] py-2 text-[14px] max-[768px]:text-[16px] leading-[1.5] " +
   "text-rn-text focus-visible:border-rn-primary focus-visible:outline-2 focus-visible:outline-offset-0 " +
   "focus-visible:outline-rn-primary ";
 const control = controlBase + "border-rn-border-control";
@@ -16,7 +16,7 @@ const control = controlBase + "border-rn-border-control";
 const controlActive = controlBase + "border-rn-primary";
 
 const genderTabBase =
-  "cursor-pointer border px-[18px] py-[9px] text-[14px] font-medium leading-[1.4] " +
+  "cursor-pointer rounded-rn-control border px-[18px] py-[9px] text-[14px] font-medium leading-[1.4] " +
   "transition-colors duration-150 motion-reduce:transition-none max-[768px]:py-2.5 ";
 
 const comboboxOptionBase = "cursor-pointer border-0 px-2.5 py-[7px] text-left text-[14px] leading-[1.5] ";
@@ -104,6 +104,7 @@ export const sx = {
   winnerTrendCard: chartBlockBase + "col-span-full",
   chartCardHead: "flex items-baseline justify-between gap-2.5",
   chartCardTitle: "mb-3 mt-0 text-[16px] font-bold leading-[1.5] text-rn-text",
+  chartTiedNote: "mt-2 mb-0 text-[12px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]",
   chartCardCaption: "text-[13px] font-normal text-rn-meta",
   chartWrap: "relative h-[260px] w-full max-[768px]:h-[228px]",
   winnerTrendWrap: "relative h-[260px] w-full max-[768px]:h-[210px]",
@@ -130,7 +131,7 @@ export const sx = {
   perPage: "inline-flex items-center gap-2 whitespace-nowrap",
   perPageLabel: "text-[12px] font-normal text-rn-meta",
   perPageSelect:
-    "select-field h-[34px] rounded-rn-control border border-rn-border-control bg-white py-1 pl-2.5 pr-[28px] text-[13px] " +
+    "select-field h-[34px] rounded-rn-control border border-rn-border-control bg-white py-1 pl-2.5 pr-[28px] text-[13px] max-[768px]:text-[16px] " +
     "text-rn-text max-[768px]:min-h-10 focus-visible:outline-2 focus-visible:outline-rn-primary",
   tableScroll: "overflow-x-auto max-[768px]:hidden",
   th: "whitespace-nowrap",
@@ -182,7 +183,7 @@ export const sx = {
   pagJump: "ml-1 inline-flex items-center gap-1.5",
   pagJumpLabel: "text-[12px] font-normal text-rn-meta",
   pagJumpInput:
-    "h-[34px] w-[68px] rounded-rn-control border border-rn-border-control px-2 py-1 text-[13px] text-rn-text " +
+    "h-[34px] w-[68px] rounded-rn-control border border-rn-border-control px-2 py-1 text-[13px] max-[768px]:text-[16px] text-rn-text " +
     "[font-variant-numeric:tabular-nums] focus-visible:border-rn-primary focus-visible:outline-2 " +
     "focus-visible:outline-rn-primary max-[768px]:min-h-10"
 };

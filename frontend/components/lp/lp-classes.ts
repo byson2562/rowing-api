@@ -37,7 +37,7 @@ export const lpContactForm = "mt-3.5 grid gap-3";
 export const lpContactGrid = "grid grid-cols-2 gap-3 max-[900px]:grid-cols-1";
 export const lpContactLabel = "grid gap-1.5 text-[13px] font-medium leading-[1.5] text-rn-text";
 export const lpContactInput =
-  "w-full rounded-rn-control border border-rn-border-control bg-white px-[11px] py-2 text-[14px] leading-[1.5] text-rn-text " +
+  "w-full rounded-rn-control border border-rn-border-control bg-white px-[11px] py-2 text-[14px] max-[768px]:text-[16px] leading-[1.5] text-rn-text " +
   "focus-visible:border-rn-primary focus-visible:outline-2 focus-visible:outline-rn-primary";
 export const lpContactSelect = `${lpContactInput} select-field pr-[28px]`;
 export const lpContactRequired = "ml-1.5 text-[12px] font-normal text-rn-meta";
