@@ -143,13 +143,12 @@ export default async function HomePage() {
   ]);
   const athleteCount = new Set(athleteRows.map((row) => row.crew_name)).size;
 
-  // 通算の優勝回数(2000m の大会)。団体どうしの比較は男女で分ける
+  // 通算の優勝回数(2000m の大会)。団体どうしの比較は男女で分け、棒の長さもそれぞれの1位を基準にする
   const standardRows = await allResults();
   const goldRankings = ["男子", "女子"].map((sex) => ({
     sex,
     rows: topGoldOrganizations(standardRows.filter((row) => row.event_name.includes(sex)), 5)
   }));
-  const goldMax = Math.max(...goldRankings.flatMap((group) => group.rows.map((row) => row.gold)));
 
   const dataEntries = [
     { href: "/results", name: "大会結果", meta: `${summary.minYear}〜${summary.maxYear}年・${competitionCount}大会` },
@@ -302,7 +301,7 @@ export default async function HomePage() {
             {goldRankings.map((group) => (
               <div key={group.sex}>
                 <p className={rc.medalGroupTitle}>{group.sex}</p>
-                <MedalBars rows={group.rows} max={goldMax} goldOnly />
+                <MedalBars rows={group.rows} max={group.rows[0]?.gold ?? 1} goldOnly />
               </div>
             ))}
           </div>
