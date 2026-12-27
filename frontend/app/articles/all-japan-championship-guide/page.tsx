@@ -185,11 +185,6 @@ function HistoryTable({ rows }: { rows: ResultRecord[] }) {
   );
 }
 
-function gapText(winner: ResultRecord, second: ResultRecord | undefined): string {
-  if (!second || winner.time_seconds <= 0 || second.time_seconds <= 0) return "—";
-  return `${(second.time_seconds - winner.time_seconds).toFixed(2)}秒`;
-}
-
 // 大会当日は結果が種目ごとに少しずつ取り込まれる。今年の分は、前回と同じ種目すべてに
 // Final A の優勝が揃うまで集計に入れない(途中の年が「最新年」として表や本文に出ないように)
 function withCompleteEdition(rows: ResultRecord[]): ResultRecord[] {
@@ -228,23 +223,20 @@ export default async function AllJapanChampionshipGuide() {
   const eventCountMax = Math.max(...eventCountsByYear);
   const events = Array.from(new Set(finalA.map((r) => r.event_name))).sort((a, b) => eventIndex(a) - eventIndex(b));
 
-  // ---- 直近大会の種目別優勝と2位との差 ----
+  // ---- 直近大会の種目別優勝 ----
   const latestEvents = events.filter((e) => finalA.some((r) => r.year === latestYear && r.event_name === e));
   const latestChamps = latestEvents.flatMap((event) => {
     const list = finalA.filter((r) => r.year === latestYear && r.event_name === event);
     const winner = list.find((r) => r.rank === 1);
-    const second = list.find((r) => r.rank === 2);
-    return winner ? [{ event, winner, second }] : [];
+    return winner ? [{ event, winner }] : [];
   });
   const prevYear = years[years.length - 2];
-  const latestRows = latestChamps.map(({ event, winner, second }) => {
+  const latestRows = latestChamps.map(({ event, winner }) => {
     const prev = golds.find((r) => r.year === prevYear && r.event_name === event);
     return {
       event,
       href: `/results/${latestYear}/${encodeURIComponent(latestCompetition)}/${encodeURIComponent(event)}`,
       winner,
-      second,
-      close: !!second && second.time_seconds > 0 && winner.time_seconds > 0 && second.time_seconds - winner.time_seconds < 1,
       prev,
       defended: !!prev && prev.organization === winner.organization
     };
@@ -442,7 +434,7 @@ export default async function AllJapanChampionshipGuide() {
 
         <h2 id="results">{latestYear}年の結果(種目別の優勝クルー)</h2>
         <p>
-          表は直近の{latestCompetition}の種目別の優勝クルーと2位との差で、太字は1秒未満の差です。{latestEvents.length}種目のうち大学のクルーが優勝したのは{latestUnivWins}種目でした。全着順は<Link href={latestResultsHref}>{latestYear}年大会の結果ページ</Link>にあります。
+          表は直近の{latestCompetition}の種目別の優勝クルーです。{latestEvents.length}種目のうち大学のクルーが優勝したのは{latestUnivWins}種目でした。全着順は<Link href={latestResultsHref}>{latestYear}年大会の結果ページ</Link>にあります。
           {resultsArticles[0] && resultsArticles[0].year === latestYear ? (
             <>
               種目別の詳しい振り返りは<Link href={`/articles/${resultsArticles[0].article.slug}`}>{latestYear}年大会の結果記事</Link>に。
@@ -455,7 +447,6 @@ export default async function AllJapanChampionshipGuide() {
               <tr>
                 <th scope="col" className={articleTh}>種目</th>
                 <th scope="col" className={articleTh}>優勝クルーとタイム</th>
-                <th scope="col" className={articleTh}>2位との差</th>
                 <th scope="col" className={articleTh}>前年の優勝</th>
               </tr>
             </thead>
@@ -471,9 +462,6 @@ export default async function AllJapanChampionshipGuide() {
                     <span>
                       <CrewCell row={r.winner} /> {r.winner.time_display}
                     </span>
-                  </td>
-                  <td data-label="2位との差" className={r.close ? `${articleTd} ${articleTdYear}` : articleTd}>
-                    {gapText(r.winner, r.second)}
                   </td>
                   <td data-label="前年の優勝" className={articleTd}>
                     <span>
@@ -594,7 +582,7 @@ export default async function AllJapanChampionshipGuide() {
         {resultsArticles.length > 0 ? (
           <>
             <h2 id="yearly-articles">年別の結果記事</h2>
-            <p>大会ごとの結果は、種目別の優勝クルーとタイム、2位との差まで記事にまとめています。</p>
+            <p>大会ごとの結果は、種目別の優勝クルーとタイム、前年の優勝との比較まで記事にまとめています。</p>
             <ul>
               {resultsArticles.map(({ article, year }) => (
                 <li key={article.slug}>

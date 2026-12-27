@@ -157,10 +157,6 @@ function HistoryTable({ rows }: { rows: ResultRecord[] }) {
   );
 }
 
-function gapText(winner: ResultRecord, second: ResultRecord | undefined): string {
-  if (!second || winner.time_seconds <= 0 || second.time_seconds <= 0) return "—";
-  return `${(second.time_seconds - winner.time_seconds).toFixed(2)}秒`;
-}
 
 // 同じ団体が続けて優勝した最長の回数(収録の無い年をまたいだ場合も続きとして数える)
 function longestStreak(wins: { year: number; organization: string }[]): { organization: string; count: number; lastYear: number } {
@@ -206,23 +202,20 @@ export default async function FreshmanChampionshipGuide() {
   const eventCountMax = Math.max(...eventCountsByYear);
   const events = Array.from(new Set(finalA.map((r) => r.event_name))).sort((a, b) => eventIndex(a) - eventIndex(b));
 
-  // ---- 直近大会の種目別優勝と2位との差 ----
+  // ---- 直近大会の種目別優勝 ----
   const latestEvents = events.filter((e) => finalA.some((r) => r.year === latestYear && r.event_name === e));
   const latestChamps = latestEvents.flatMap((event) => {
     const list = finalA.filter((r) => r.year === latestYear && r.event_name === event);
     const winner = list.find((r) => r.rank === 1);
-    const second = list.find((r) => r.rank === 2);
-    return winner ? [{ event, winner, second }] : [];
+    return winner ? [{ event, winner }] : [];
   });
   const prevYear = years[years.length - 2];
-  const latestRows = latestChamps.map(({ event, winner, second }) => {
+  const latestRows = latestChamps.map(({ event, winner }) => {
     const prev = golds.find((r) => r.year === prevYear && r.event_name === event);
     return {
       event,
       href: `/results/${latestYear}/${encodeURIComponent(latestCompetition)}/${encodeURIComponent(event)}`,
       winner,
-      second,
-      close: !!second && second.time_seconds > 0 && winner.time_seconds > 0 && second.time_seconds - winner.time_seconds < 1,
       prev,
       defended: !!prev && prev.organization === winner.organization
     };
@@ -284,16 +277,6 @@ export default async function FreshmanChampionshipGuide() {
   const companyOrgs = [...new Map(
     nonUnivWins.filter((r) => affiliationKind(r.organization) === "社会人など").map((r) => [r.organization, 0] as const)
   ).keys()];
-
-  // ---- 接戦の決勝(全期間) ----
-  const allGaps = golds.flatMap((winner) => {
-    const second = finalA.find((r) => r.year === winner.year && r.event_name === winner.event_name && r.rank === 2);
-    if (!second || winner.time_seconds <= 0 || second.time_seconds <= 0) return [];
-    return [{ winner, second, gap: second.time_seconds - winner.time_seconds }];
-  });
-  const closest = [...allGaps].sort((a, b) => a.gap - b.gap).slice(0, 8);
-  const underOneSecond = allGaps.filter((g) => g.gap < 1).length;
-  const averageGap = allGaps.reduce((sum, g) => sum + g.gap, 0) / allGaps.length;
 
   // ---- 男女の花形種目の歴代優勝 ----
   // 収録データの新人選手権に女子エイトはないので、女子は艇がいちばん大きい舵手つきクォドルプルを並べる
@@ -408,7 +391,7 @@ export default async function FreshmanChampionshipGuide() {
 
         <h2>{latestYear}年の種目別優勝クルー</h2>
         <p>
-          直近の{latestCompetition}から、種目ごとの優勝クルーと2位との差を並べます。前年と同じ団体が勝った種目には「連覇」を付けています。全着順は<Link href={latestResultsHref}>{latestYear}年大会の結果ページ</Link>にあります。
+          直近の{latestCompetition}から、種目ごとの優勝クルーを並べます。前年と同じ団体が勝った種目には「連覇」を付けています。全着順は<Link href={latestResultsHref}>{latestYear}年大会の結果ページ</Link>にあります。
           {resultsArticles[0] && resultsArticles[0].year === latestYear ? (
             <>
               種目別の詳しい振り返りは<Link href={`/articles/${resultsArticles[0].article.slug}`}>{latestYear}年大会の結果記事</Link>に。
@@ -421,7 +404,6 @@ export default async function FreshmanChampionshipGuide() {
               <tr>
                 <th scope="col" className={articleTh}>種目</th>
                 <th scope="col" className={articleTh}>優勝</th>
-                <th scope="col" className={articleTh}>2位との差</th>
                 <th scope="col" className={articleTh}>前年の優勝</th>
               </tr>
             </thead>
@@ -437,9 +419,6 @@ export default async function FreshmanChampionshipGuide() {
                     <span>
                       <CrewCell row={r.winner} /> {r.winner.time_display}
                     </span>
-                  </td>
-                  <td data-label="2位との差" className={r.close ? `${articleTd} ${articleTdYear}` : articleTd}>
-                    {gapText(r.winner, r.second)}
                   </td>
                   <td data-label="前年の優勝" className={articleTd}>
                     <span>
@@ -610,47 +589,6 @@ export default async function FreshmanChampionshipGuide() {
           高校で優勝したのは{highSchoolOrgs.length}校({highSchoolOrgs.join("、")})。社会人のクラブ・企業と混成クルーは{companyOrgs.length}団体({companyOrgs.join("、")})です。
         </p>
 
-        <h2>接戦だった決勝</h2>
-        <p>
-          Final Aの1位と2位の差を全{allGaps.length}レースで見ると、平均は{averageGap.toFixed(2)}秒、1秒未満だったのは{underOneSecond}レースです。差が小さかった順に並べます。
-        </p>
-        <div className={articleTableWrap}>
-          <table className={articleTable}>
-            <thead className={articleThead}>
-              <tr>
-                <th scope="col" className={articleTh}>差</th>
-                <th scope="col" className={articleTh}>年・種目</th>
-                <th scope="col" className={articleTh}>優勝</th>
-                <th scope="col" className={articleTh}>2位</th>
-              </tr>
-            </thead>
-            <tbody className={articleTbody}>
-              {closest.map((g) => (
-                <tr key={`${g.winner.year}-${g.winner.event_name}`} className={articleTr}>
-                  <td data-label="差" className={`${articleTd} ${articleTdYear}`}>{g.gap.toFixed(2)}秒</td>
-                  <td data-label="年・種目" className={articleTd}>
-                    <span>
-                      <Link href={`/results/${g.winner.year}/${encodeURIComponent(g.winner.competition_name)}/${encodeURIComponent(g.winner.event_name)}`}>
-                        {g.winner.year}年 {g.winner.event_name}
-                      </Link>
-                    </span>
-                  </td>
-                  <td data-label="優勝" className={articleTd}>
-                    <span>
-                      <CrewCell row={g.winner} /> {g.winner.time_display}
-                    </span>
-                  </td>
-                  <td data-label="2位" className={articleTd}>
-                    <span>
-                      <CrewCell row={g.second} /> {g.second.time_display}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
         <h2>種目別の優勝タイムの幅</h2>
         <p>
           同じ種目でも優勝タイムは年によって大きく動きます。幅がいちばん大きいのは{widestRange.event}で、{widestRange.fastest.time_display}({widestRange.fastest.year}年)から{widestRange.slowest.time_display}({widestRange.slowest.year}年)まで{Math.round(widestRange.span)}秒。いちばん小さい{narrowestRange.event}でも{Math.round(narrowestRange.span)}秒あります。水面や風で変わるので、年をまたいだ比較は参考程度に見てください。
@@ -689,7 +627,7 @@ export default async function FreshmanChampionshipGuide() {
         {resultsArticles.length > 0 ? (
           <>
             <h2>年別の結果記事</h2>
-            <p>大会ごとの結果は、種目別の優勝クルーとタイム、2位との差まで記事にまとめています。</p>
+            <p>大会ごとの結果は、種目別の優勝クルーとタイム、前年の優勝との比較まで記事にまとめています。</p>
             <ul>
               {resultsArticles.map(({ article, year }) => (
                 <li key={article.slug}>

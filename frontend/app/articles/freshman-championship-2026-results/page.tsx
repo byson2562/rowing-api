@@ -127,21 +127,19 @@ export default async function FreshmanChampionship2026Results() {
   const finalists = (event: string) =>
     thisYear.filter((r) => r.event_name === event).sort((a, b) => a.rank - b.rank);
 
-  // 種目ごとの優勝・2位・前年優勝・収録範囲での過去の優勝
+  // 種目ごとの優勝・前年優勝・収録範囲での過去の優勝
   const champions = eventOrder.flatMap((event) => {
     const winner = thisYear.find((r) => r.event_name === event && r.rank === 1);
-    const second = thisYear.find((r) => r.event_name === event && r.rank === 2);
-    if (!winner || !second) return [];
+    if (!winner) return [];
     const prev = golds.find((r) => r.year === PREV_YEAR && r.event_name === event);
     const pastWins = golds.filter(
       (r) => r.year < YEAR && r.event_name === event && r.organization === winner.organization
     );
     const pastTimes = golds.filter((r) => r.year < YEAR && r.event_name === event && r.time_seconds > 0);
     const fastestEver = pastTimes.every((r) => r.time_seconds > winner.time_seconds);
-    return [{ event, winner, second, gap: second.time_seconds - winner.time_seconds, prev, pastWins, fastestEver }];
+    return [{ event, winner, prev, pastWins, fastestEver }];
   });
   const defended = champions.filter((c) => c.prev && c.prev.organization === c.winner.organization);
-  const closest = [...champions].sort((a, b) => a.gap - b.gap)[0];
   const fastestEver = champions.filter((c) => c.fastestEver);
   const firstYear = Math.min(...golds.map((r) => r.year));
   const finalACrews = Math.max(...thisYear.map((r) => r.rank));
@@ -190,7 +188,7 @@ export default async function FreshmanChampionship2026Results() {
   const womenQuadRows = finalists("女子舵手つきクォドルプル");
   const quadTop4Span = womenQuadRows[3].time_seconds - womenQuadRows[0].time_seconds;
   // リードで名前を出した団体は、2回目以降を略称にする
-  const namedInLead = new Set([menEight.winner.organization, womenQuad.winner.organization, womenQuad.second.organization]);
+  const namedInLead = new Set([menEight.winner.organization, womenQuad.winner.organization]);
   const nameOf = (org: string) => (namedInLead.has(org) ? shortOrgName(org) : org);
   const menLeaderOthers = menLeader.events.filter((e) => e !== "エイト");
   const eightSecondThirdGap = menEightRows[2].time_seconds - menEightRows[1].time_seconds;
@@ -241,9 +239,8 @@ export default async function FreshmanChampionship2026Results() {
             {menLeader.org === menEight.winner.organization && menLeaderOthers.length > 0
               ? `${shortOrgName(menLeader.org)}は${menLeaderOthers.join("と")}も制し、男子${menGolds.events}種目のうち${menLeader.events.length}種目を取った。`
               : null}
-            女子<Link href="/articles/rowing-glossary">舵手つきクォドルプル</Link>は<OrgLink name={womenQuad.winner.organization} />が
-            <OrgLink name={womenQuad.second.organization} />を{formatMargin(womenQuad.gap)}差で抑えた。{champions.length}
-            種目の優勝クルーとタイム、2位との差、前年の優勝を当サイトの収録データからまとめた。大会の成り立ちや歴代の優勝は
+            女子<Link href="/articles/rowing-glossary">舵手つきクォドルプル</Link>は<OrgLink name={womenQuad.winner.organization} />が制した。
+            {champions.length}種目の優勝クルーとタイム、前年の優勝を当サイトの収録データからまとめた。大会の成り立ちや歴代の優勝は
             <Link href="/articles/freshman-championship-guide">新人選手権の解説記事</Link>へ。
           </p>
         </header>
@@ -255,7 +252,6 @@ export default async function FreshmanChampionship2026Results() {
           {defended.length > 0
             ? `前年と同じ団体が勝ったのは${defended.length}種目(${defended.map((c) => `${c.event}の${c.winner.organization}`).join("、")})で、残る${champions.length - defended.length}種目は優勝団体が入れ替わった。`
             : `${champions.length}種目とも前年と違う団体が優勝した。`}
-          2位との差が最も小さかったのは{closest.event}の{formatMargin(closest.gap)}差。
         </p>
         <div className={articleTableWrap}>
           <table className={articleTable}>
@@ -263,7 +259,6 @@ export default async function FreshmanChampionship2026Results() {
               <tr>
                 <th scope="col" className={articleTh}>種目</th>
                 <th scope="col" className={articleTh}>優勝</th>
-                <th scope="col" className={articleTh}>2位(優勝との差)</th>
                 <th scope="col" className={articleTh}>前年の優勝</th>
               </tr>
             </thead>
@@ -280,11 +275,6 @@ export default async function FreshmanChampionship2026Results() {
                       <CrewCell row={c.winner} /> {c.winner.time_display}
                     </span>
                   </td>
-                  <td data-label="2位(優勝との差)" className={articleTd}>
-                    <span>
-                      <CrewCell row={c.second} />({formatMargin(c.gap)})
-                    </span>
-                  </td>
                   <td data-label="前年の優勝" className={articleTd}>
                     <span>
                       {c.prev ? <CrewCell row={c.prev} /> : "—"}
@@ -299,7 +289,7 @@ export default async function FreshmanChampionship2026Results() {
           </table>
         </div>
         <p>
-          3位以下とFinal Bを含む全着順は<Link href={competitionPath}>{YEAR}年大会の結果ページ</Link>
+          2位以下とFinal Bを含む全着順は<Link href={competitionPath}>{YEAR}年大会の結果ページ</Link>
           にあり、種目名のリンクから種目別に開ける。男子エイトと女子舵手つきクォドルプルはFinal Aの全着順を下に載せた。
         </p>
         {menLeader.events.length >= 2 && menLeader.events.length > menGolds.pastMax ? (

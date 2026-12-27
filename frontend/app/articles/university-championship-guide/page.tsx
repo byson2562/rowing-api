@@ -244,7 +244,7 @@ export default async function UniversityChampionshipGuide() {
 
         <h2>年別の結果記事</h2>
         <p>
-          大会ごとの結果は、種目別の優勝校とタイム、2位との差、前年からの入れ替わりまで記事にまとめています。
+          大会ごとの結果は、種目別の優勝校とタイム、前年からの入れ替わりまで記事にまとめています。
         </p>
         <ul>
           {resultsArticles.map(({ article, year }) => (

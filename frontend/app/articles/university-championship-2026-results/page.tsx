@@ -6,7 +6,7 @@ import { getArticle } from "../../../lib/articles";
 import { siteUrl } from "../../../lib/site-url";
 import { ogImages } from "../../../lib/og-image";
 import { articleOg } from "../../../lib/og-targets";
-import { formatMargin, formatRaceTime, shortOrgName } from "../../../lib/race-format";
+import { formatRaceTime, shortOrgName } from "../../../lib/race-format";
 import {
   articleEraCard,
   articleEraCardTitle,
@@ -111,16 +111,14 @@ export default async function UniversityChampionship2026Results() {
   const thisYear = finalA(YEAR);
   const prevYear = finalA(PREV_YEAR);
 
-  // 種目ごとの優勝・2位・前年優勝をまとめる
+  // 種目ごとの優勝・前年優勝をまとめる
   const champions = eventOrder.flatMap((event) => {
     const winner = thisYear.find((r) => r.event_name === event && r.rank === 1);
-    const second = thisYear.find((r) => r.event_name === event && r.rank === 2);
     const prev = prevYear.find((r) => r.event_name === event && r.rank === 1);
-    if (!winner || !second) return [];
-    return [{ event, winner, second, gap: second.time_seconds - winner.time_seconds, prev }];
+    if (!winner) return [];
+    return [{ event, winner, prev }];
   });
   const defended = champions.filter((c) => c.prev && c.prev.organization === c.winner.organization);
-  const closest = [...champions].sort((a, b) => a.gap - b.gap)[0];
 
   const winningSchools = new Set(champions.map((c) => c.winner.organization)).size;
 
@@ -235,7 +233,7 @@ export default async function UniversityChampionship2026Results() {
             {menEightChamp.prev?.organization === menEightChamp.winner.organization ? "連覇した" : "優勝した"}。女子エイトは
             <OrgLink name={womenEightChamp.winner.organization} />が{formatRaceTime(womenEightChamp.winner.time_seconds)}で制し、
             {dethronedStreak}連覇中だった<OrgLink name={dethroned.organization} />を破った。{champions.length}
-            種目のFinal A優勝校とタイム、2位との差、前年からの入れ替わりを当サイトの収録データからまとめた。大会の成り立ちや種目構成は
+            種目のFinal A優勝校とタイム、前年からの入れ替わりを当サイトの収録データからまとめた。大会の成り立ちや種目構成は
             <Link href="/articles/university-championship-guide">インカレの解説記事</Link>へ。
           </p>
         </header>
@@ -260,7 +258,6 @@ export default async function UniversityChampionship2026Results() {
                 <th scope="col" className={articleTh}>種目</th>
                 <th scope="col" className={articleTh}>優勝</th>
                 <th scope="col" className={articleTh}>タイム</th>
-                <th scope="col" className={articleTh}>2位との差</th>
                 <th scope="col" className={articleTh}>前年優勝</th>
               </tr>
             </thead>
@@ -272,9 +269,6 @@ export default async function UniversityChampionship2026Results() {
                     <OrgLink name={c.winner.organization} />
                   </td>
                   <td data-label="タイム" className={articleTd}>{c.winner.time_display}</td>
-                  <td data-label="2位との差" className={articleTd}>
-                    {formatMargin(c.gap)}({c.second.organization})
-                  </td>
                   <td data-label="前年優勝" className={articleTd}>{c.prev ? c.prev.organization : "-"}</td>
                 </tr>
               ))}
@@ -282,8 +276,7 @@ export default async function UniversityChampionship2026Results() {
           </table>
         </div>
         <p>
-          最も競ったのは{closest.event}で、<OrgLink name={closest.winner.organization} />が
-          <OrgLink name={closest.second.organization} />を{formatMargin(closest.gap)}差でかわした。Final Bを含む全着順は
+          Final Bを含む全着順は
           <Link href={competitionPath}>{YEAR}年大会の結果ページ</Link>にある。
         </p>
 
