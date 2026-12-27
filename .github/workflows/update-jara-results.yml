@@ -237,6 +237,18 @@ jobs:
           fi
           .github/scripts/fire_results_routine.sh "${YEAR}年の結果を取り込みました(${BEFORE} -> ${AFTER})"
 
+      # 大会の最終日から2日後までは、X の告知のワークフローを起動する。そろわない種目があると翌日に
+      # 出すことがあるので、今回の取り込みで差分が無くても起動する。告知の失敗で取り込みは落とさない
+      - name: Start the X results post
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(python3 .github/scripts/in_race_window.py --finals "$(TZ=Asia/Tokyo date +%F)")" == "true" ]]; then
+            gh workflow run x-results-post.yml --ref main
+          fi
+
       - name: Create or update results pull request
         if: |
           steps.gate.outputs.run == 'true' &&

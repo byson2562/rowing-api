@@ -1,0 +1,4 @@
+{
+  "_comment": "X に出した大会結果の告知の履歴。.github/workflows/x-results-post.yml が追記する。同じ大会を二度出さないために使う",
+  "posts": []
+}

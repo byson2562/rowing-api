@@ -10,11 +10,9 @@
 //
 // data/results/*.json と data/schedule.json を直接読む(next のビルドは要らない)。
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
-import { normalizeRecord, type ResultRecord } from "../lib/results-core";
 import { competitionCategoryFor } from "../lib/results-core";
 import {
   buildTopics,
@@ -25,8 +23,7 @@ import {
   type ScheduledCompetitionLike,
   type Topic
 } from "../lib/x-topics";
-
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+import { loadResults, loadSchedule, readJson, root, todayInTokyo } from "./x-data";
 
 type Args = {
   mode: "list" | "pick" | "preview";
@@ -36,10 +33,6 @@ type Args = {
   hashtags: string[];
   site: string;
 };
-
-function todayInTokyo(): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
-}
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
@@ -64,19 +57,6 @@ function parseArgs(argv: string[]): Args {
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(args.today)) throw new Error(`--today は YYYY-MM-DD: ${args.today}`);
   return args;
-}
-
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, "utf8")) as T;
-}
-
-function loadResults(): ResultRecord[] {
-  const index = readJson<{ years: number[] }>(join(root, "data", "results", "index.json"));
-  return index.years.flatMap((year) => readJson<ResultRecord[]>(join(root, "data", "results", `${year}.json`)).map(normalizeRecord));
-}
-
-function loadSchedule(): ScheduledCompetitionLike[] {
-  return readJson<{ competitions: ScheduledCompetitionLike[] }>(join(root, "data", "schedule.json")).competitions;
 }
 
 function loadPosted(path: string): PostedEntry[] {

@@ -1,0 +1,131 @@
+name: X results post
+
+# 大会の結果がそろったら、優勝クルーと大会ページへのリンクを X に出す(docs/x-results-posts.md)。
+# update-jara-results.yml が、大会の最終日〜2日後の実行のたびにこれを起動する。
+# 結果がそろったか・投稿済みかは scripts/x-results.ts が判定するので、何度起動してもよい。
+#
+# リポジトリ変数 X_RESULTS_POST が "true" のときだけ自動で投稿する。それ以外は文面を Issue に出すので、
+# 読んでよければこのワークフローを post にチェックを入れて手で実行する。
+on:
+  workflow_dispatch:
+    inputs:
+      today:
+        description: "判定に使う日付 YYYY-MM-DD(省略時は JST の今日)"
+        required: false
+        type: string
+      post:
+        description: "この文面で投稿する"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: x-results-post
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Write the post
+        id: pick
+        working-directory: frontend
+        env:
+          TODAY_INPUT: ${{ inputs.today }}
+        run: |
+          set -euo pipefail
+          today="${TODAY_INPUT:-$(TZ=Asia/Tokyo date +%F)}"
+          code=0
+          npx tsx scripts/x-results.ts --today "${today}" --out "${RUNNER_TEMP}/pick.json" > /dev/null 2> "${RUNNER_TEMP}/reason.txt" || code=$?
+          cat "${RUNNER_TEMP}/reason.txt"
+          if [[ "${code}" == "3" ]]; then
+            echo "found=false" >> "${GITHUB_OUTPUT}"
+            cat "${RUNNER_TEMP}/reason.txt" >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+          [[ "${code}" == "0" ]] || exit "${code}"
+          echo "found=true" >> "${GITHUB_OUTPUT}"
+          python3 - "${RUNNER_TEMP}/pick.json" "${RUNNER_TEMP}/post.txt" <<'PY'
+          import json, sys
+          open(sys.argv[2], "w", encoding="utf-8").write(json.load(open(sys.argv[1], encoding="utf-8"))["text"])
+          PY
+          { echo '```text'; cat "${RUNNER_TEMP}/post.txt"; echo; echo '```'; } | tee -a "${GITHUB_STEP_SUMMARY}"
+
+      # リンク先に結果が載る前に告知しない。載らなければ失敗で終わり、次の取り込みの回がもう一度起動する
+      - name: Wait until the page is live
+        if: steps.pick.outputs.found == 'true'
+        run: .github/scripts/results_page_live.sh "${RUNNER_TEMP}/pick.json"
+
+      - name: Post to X
+        id: post
+        if: steps.pick.outputs.found == 'true' && (vars.X_RESULTS_POST == 'true' || inputs.post == true)
+        env:
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+        run: |
+          set -euo pipefail
+          node scripts/x-post.mjs --file "${RUNNER_TEMP}/post.txt" --out "${RUNNER_TEMP}/posted.json"
+          echo "posted=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Record the post
+        if: steps.post.outputs.posted == 'true'
+        run: |
+          set -euo pipefail
+          python3 - "${RUNNER_TEMP}/pick.json" "${RUNNER_TEMP}/posted.json" .github/x-posts/results-posted.json <<'PY'
+          import json, sys
+          pick, posted, ledger = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:4])
+          ledger["posts"].append({"key": pick["key"], "date": pick["date"], "url": posted.get("url")})
+          with open(sys.argv[3], "w", encoding="utf-8") as f:
+              json.dump(ledger, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/x-posts/results-posted.json
+          git commit -m "chore(x): record the results post"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      # 自動投稿にしていない間は、文面を Issue に出して知らせる(同じ大会では1つだけ)
+      - name: Ask for a review of the draft
+        if: steps.pick.outputs.found == 'true' && steps.post.outputs.posted != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="X の告知の下書き: $(head -n 1 "${RUNNER_TEMP}/post.txt")"
+          existing="$(gh issue list --state all --limit 200 --json title --jq '.[].title')"
+          if grep -Fxq -- "${title}" <<< "${existing}"; then
+            echo "下書きの Issue は作成済みです。"
+            exit 0
+          fi
+          {
+            echo '```text'
+            cat "${RUNNER_TEMP}/post.txt"
+            echo
+            echo '```'
+            echo
+            echo "よければ [X results post](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/x-results-post.yml) を、「この文面で投稿する」にチェックを入れて実行する。大会の最終日の2日後を過ぎたら、today に最終日の日付を入れる。"
+          } > "${RUNNER_TEMP}/issue.md"
+          gh issue create --title "${title}" --body-file "${RUNNER_TEMP}/issue.md"
