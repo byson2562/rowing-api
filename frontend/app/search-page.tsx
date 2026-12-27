@@ -90,19 +90,34 @@ function topEight<T extends { value: number }>(rows: T[]): { top: T[]; tied: num
   return { top, tied: last ? sorted.slice(8).filter((row) => row.value === last.value).length : 0 };
 }
 
-function truncateLabel(label: string, maxChars = 6): string {
-  if (label.length <= maxChars) return label;
-  return `${label.slice(0, maxChars)}…`;
+// 棒の下の団体名は縦書き。途中で切ると「NTT東日本」と「NTT東日本東京」が同じ名前に見えるので、
+// 日本の団体名が全部入る14文字まで出す(超えるのは海外の団体だけ)
+const AXIS_LABEL_MAX_CHARS = 14;
+const AXIS_LABEL_TOP = 8;
+const AXIS_LABEL_LINE = 11;
+// 軸線から文字の始まりまで(目盛り線と間隔の8px)と、下の余り4px
+const AXIS_LABEL_TAIL = 12;
+const BAR_CHART_TOP = 22;
+const BAR_CHART_PLOT = 152;
+
+function axisLabelChars(label: string): string[] {
+  const chars = Array.from(label);
+  return chars.length <= AXIS_LABEL_MAX_CHARS ? chars : [...chars.slice(0, AXIS_LABEL_MAX_CHARS), "…"];
+}
+
+// いちばん長い団体名が収まる軸の高さ。短い名前だけのときも 86px は取り、絞り込みのたびに図が大きく伸び縮みしないようにする
+function axisHeightFor(labels: string[]): number {
+  const longest = Math.max(0, ...labels.map((label) => axisLabelChars(label).length));
+  return Math.max(86, AXIS_LABEL_TOP + longest * AXIS_LABEL_LINE + AXIS_LABEL_TAIL);
 }
 
 function renderWrappedXAxisTick({ x = 0, y = 0, payload }: WrappedXAxisTickProps) {
-  const label = truncateLabel(String(payload?.value ?? ""), 6);
-  const chars = Array.from(label);
+  const chars = axisLabelChars(String(payload?.value ?? ""));
 
   return (
     <text x={x} y={y} textAnchor="middle" fill={CHART_LABEL} fontSize={11} dominantBaseline="hanging">
       {chars.map((char, index) => (
-        <tspan key={`${char}-${index}`} x={x} dy={index === 0 ? 8 : 11}>
+        <tspan key={`${char}-${index}`} x={x} dy={index === 0 ? AXIS_LABEL_TOP : AXIS_LABEL_LINE}>
           {char}
         </tspan>
       ))}
@@ -188,7 +203,6 @@ export default function SearchPage() {
   const searchExecutionStorageKey = "rowingapi_search_execution_keys_v1";
 
   const rankOptions = useMemo(() => Array.from({ length: 8 }, (_, index) => `${index + 1}`), []);
-  const organizationBarChartHeight = 260;
 
   const filters = useMemo<QueryFilters>(
     () => ({
@@ -270,6 +284,12 @@ export default function SearchPage() {
       topEight(medalRows.filter((row) => row.gold > 0).map((row) => ({ label: row.organization, value: row.gold }))),
     [medalRows]
   );
+  // 2つの図を横に並べるので、軸の高さは両方でそろえる
+  const organizationAxisHeight = axisHeightFor(
+    [...topOrganizationMedals, ...topOrganizationGolds].map((row) => row.label)
+  );
+  const organizationBarChartHeight = BAR_CHART_TOP + BAR_CHART_PLOT + organizationAxisHeight;
+
   // セレクトの選択肢は q と順位を除いた条件から作る(従来の /filters API と同じ条件)
   const filterOptions = useMemo<FilterOptionsResponse>(() => {
     if (dataset === null) return EMPTY_FILTER_OPTIONS;
@@ -989,10 +1009,10 @@ export default function SearchPage() {
                 height={organizationBarChartHeight}
                 data={topOrganizationMedals}
                 layout="horizontal"
-                margin={{ top: 22, left: 0, right: 10, bottom: 34 }}
+                margin={{ top: BAR_CHART_TOP, left: 0, right: 10, bottom: 0 }}
               >
                 <CartesianGrid vertical={false} stroke={CHART_GRID} />
-                <XAxis type="category" dataKey="label" interval={0} height={52} tick={renderWrappedXAxisTick} />
+                <XAxis type="category" dataKey="label" interval={0} height={organizationAxisHeight} tick={renderWrappedXAxisTick} />
                 <YAxis type="number" allowDecimals={false} width={40} tick={CHART_TICK} tickMargin={2} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={(value, name) => [`${value}個`, name]}
@@ -1029,10 +1049,10 @@ export default function SearchPage() {
                 height={organizationBarChartHeight}
                 data={topOrganizationGolds}
                 layout="horizontal"
-                margin={{ top: 22, left: 0, right: 10, bottom: 34 }}
+                margin={{ top: BAR_CHART_TOP, left: 0, right: 10, bottom: 0 }}
               >
                 <CartesianGrid vertical={false} stroke={CHART_GRID} />
-                <XAxis type="category" dataKey="label" interval={0} height={52} tick={renderWrappedXAxisTick} />
+                <XAxis type="category" dataKey="label" interval={0} height={organizationAxisHeight} tick={renderWrappedXAxisTick} />
                 <YAxis type="number" allowDecimals={false} width={40} tick={CHART_TICK} tickMargin={2} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={(value) => [`${value}回`, "優勝"]}
