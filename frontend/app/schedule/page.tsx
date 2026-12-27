@@ -136,7 +136,7 @@ export default async function SchedulePage() {
           <span className="static-count">{domestic.length}大会</span>
         </h2>
         <div className="static-table-wrap">
-          <table className="static-table">
+          <table className="static-table is-rows">
             <caption className="static-table-caption">
               大会結果と大会ガイドは当サイトのページ、公式ページは主催者のページを開きます
             </caption>
@@ -151,14 +151,14 @@ export default async function SchedulePage() {
             <tbody>
               {domestic.map((row) => (
                 <tr key={row.name}>
-                  <td data-label="日程">{formatDateRange(row.start, row.end)}</td>
-                  <td data-label="大会" className={wrapCell}>
+                  <td className="cell-sub">{formatDateRange(row.start, row.end)}</td>
+                  <td className={`cell-main ${wrapCell}`}>
                     <EventName row={row} />
                   </td>
-                  <td data-label="会場" className={wrapCell}>
+                  <td className={`cell-sub ${wrapCell}`}>
                     <Venue row={row} />
                   </td>
-                  <td data-label="関連ページ">
+                  <td className="cell-sub">
                     <RelatedLinks row={row} />
                   </td>
                 </tr>
@@ -174,7 +174,7 @@ export default async function SchedulePage() {
           <span className="static-count">{international.length}大会</span>
         </h2>
         <div className="static-table-wrap">
-          <table className="static-table">
+          <table className="static-table is-rows">
             <thead>
               <tr>
                 <th scope="col">日程</th>
@@ -185,11 +185,11 @@ export default async function SchedulePage() {
             <tbody>
               {international.map((row) => (
                 <tr key={row.name}>
-                  <td data-label="日程">{formatDateRange(row.start, row.end)}</td>
-                  <td data-label="大会" className={wrapCell}>
+                  <td className="cell-sub">{formatDateRange(row.start, row.end)}</td>
+                  <td className={`cell-main ${wrapCell}`}>
                     <EventName row={row} />
                   </td>
-                  <td data-label="開催地" className={wrapCell}>
+                  <td className={`cell-sub ${wrapCell}`}>
                     <Venue row={row} />
                   </td>
                 </tr>

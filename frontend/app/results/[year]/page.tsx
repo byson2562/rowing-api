@@ -125,7 +125,7 @@ export default async function YearResultsPage(props: { params: Promise<Params> }
             <Link href={`/results/${year}/${encodeURIComponent(section.competition)}`}>{section.competition}</Link>
           </h2>
           <div className="static-table-wrap">
-            <table className="static-table">
+            <table className="static-table is-rows">
               <caption className="static-table-caption">
                 種目別の優勝クルー（Final A 1位）
                 {section.champions[0] ? distanceNote(section.champions[0]) : ""}
@@ -141,10 +141,10 @@ export default async function YearResultsPage(props: { params: Promise<Params> }
               <tbody>
                 {section.champions.map((row) => (
                   <tr key={row.id}>
-                    <td data-label="種目">{row.event_name}</td>
-                    <td data-label="優勝クルー">{row.crew_name}</td>
-                    <td data-label="団体">{row.organization}</td>
-                    <td data-label="タイム">{row.time_display}</td>
+                    <td className="cell-main">{row.event_name}</td>
+                    <td className="cell-sub text-rn-text">{row.crew_name}</td>
+                    <td className={row.crew_name.startsWith(row.organization) ? "cell-pc" : "cell-sub"}>{row.organization}</td>
+                    <td className="cell-value">{row.time_display}</td>
                   </tr>
                 ))}
               </tbody>

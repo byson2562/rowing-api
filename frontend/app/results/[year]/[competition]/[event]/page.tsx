@@ -97,7 +97,7 @@ function crewCell(row: ResultRecord) {
   if (isAthleteRecord(row)) {
     return <Link href={`/athletes/${encodeURIComponent(row.crew_name)}`}>{row.crew_name}</Link>;
   }
-  return row.crew_name;
+  return <Link href={`/organizations/${encodeURIComponent(organizationSlug(row.organization))}`}>{row.crew_name}</Link>;
 }
 
 export default async function CompetitionEventPage(props: { params: Promise<Params> }) {
@@ -176,7 +176,7 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
         <section key={group} className="static-section">
           <h2>{group}</h2>
           <div className="static-table-wrap">
-            <table className="static-table">
+            <table className="static-table is-rows">
               <caption className="static-table-caption">
                 {event} {group}（{params.year}年 {competition}）
               </caption>
@@ -193,16 +193,16 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
                   .filter((row) => row.final_group === group)
                   .map((row) => (
                     <tr key={row.id}>
-                      <td data-label="順位">
+                      <td className="cell-rank">
                         <span className={rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                       </td>
-                      <td data-label="クルー">{crewCell(row)}</td>
-                      <td data-label="団体">
+                      <td className="cell-main">{crewCell(row)}</td>
+                      <td className={row.crew_name.startsWith(row.organization) ? "cell-pc" : "cell-sub"}>
                         <Link href={`/organizations/${encodeURIComponent(organizationSlug(row.organization))}`}>
                           {row.organization}
                         </Link>
                       </td>
-                      <td data-label="タイム">{row.time_display}</td>
+                      <td className="cell-value">{row.time_display}</td>
                     </tr>
                   ))}
               </tbody>

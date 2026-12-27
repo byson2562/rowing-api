@@ -101,7 +101,7 @@ export default async function RecordsIndexPage() {
             <span className="static-count">{group.events.length}種目</span>
           </h2>
           <div className="static-table-wrap">
-            <table className="static-table">
+            <table className="static-table is-rows">
               <caption className="static-table-caption">{group.label}種目の現在の最速記録</caption>
               <thead>
                 <tr>
@@ -116,12 +116,12 @@ export default async function RecordsIndexPage() {
                   const best = bestByEvent.get(name);
                   return (
                     <tr key={name}>
-                      <td data-label="種目">
+                      <td className="cell-main">
                         <Link href={`/records/${encodeURIComponent(name)}`}>{name}</Link>
                       </td>
-                      <td data-label="最速タイム">{best?.time_display ?? "-"}</td>
-                      <td data-label="団体">{best?.organization ?? "-"}</td>
-                      <td data-label="年">{best?.year ?? "-"}</td>
+                      <td className="cell-value">{best?.time_display ?? "-"}</td>
+                      <td className="cell-sub">{best?.organization ?? "-"}</td>
+                      <td className="cell-sub">{best?.year ?? "-"}</td>
                     </tr>
                   );
                 })}

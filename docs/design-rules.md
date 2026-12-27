@@ -45,6 +45,7 @@ OG画像(`frontend/app/og/route.tsx`)も同じ値(白地・墨の見出し・左
 | 背景 | `--bg` | `#ffffff` | ページ地。**色付きの全面背景は禁止** |
 | 面(弱) | `--surface-soft` | `#eef1f5` | 図のトラック・図の地。**箱の地には使わない** |
 | 罫線 | `--border` | `#dcdcdc` | 標準ヘアライン、表の行 |
+| 入力欄の枠 | `--border-control` | `#8a8a8a` | 入力欄・選択欄だけ。白との差 3.45:1(非テキストの目安 3:1 を満たす) |
 | 罫線(弱) | `--border-soft` | `#ececec` | 補助的な区切り |
 | 罫線(強) | `--border-strong` | `#1f1f1f` | 表・図の上罫線 |
 | 見出し・本文・リンク | `--text` / `rn-text` / `rn-link` / `rn-brand` | `#1f1f1f` | 墨色。リンクも墨色で、hoverで下線(本文中は常時下線) |
@@ -103,10 +104,11 @@ OG画像(`frontend/app/og/route.tsx`)も同じ値(白地・墨の見出し・左
 
 規定値:
 - **ボタン**: 高さ40(小型34)、radius 4、primary=青地 `rn-primary` に白文字(1画面1つ、hover は `rn-primary-dark`) / secondary=白地+1px墨枠+墨文字。hover は背景の僅差のみ。
-- **入力・select**: 1px `border-rn-border`、白地、radius 4、高さ40、`focus-visible:outline-2 focus-visible:outline-rn-primary`。
-- **表**: 上罫線1px墨(`thead th`)、ヘッダ 12px `rn-meta` 500 地なし、行罫線 `rn-border`、14px、数値列は右寄せ+tabular-nums。行hoverの地色なし。モバイル(≤640)は data-label 付きの積み(角丸0)。
+- **入力・select**: 1px `border-rn-border-control`、白地、radius 4、高さ40、`focus-visible:outline-2 focus-visible:outline-rn-primary`。書体は本文を継承(`globals.css`)。select には `select-field` と `pr-[28px]` を付けて矢印を出し、文字の入力欄と見分けられるようにする。
+- **フォームの送信**: 送信ボタンは送信中だけ押せなくする。未入力はブラウザ標準の案内に任せ、必須の欄はラベルに「必須」を添える。
+- **表**: 上罫線1px墨(`thead th`)、ヘッダ 12px `rn-meta` 500 地なし、行罫線 `rn-border`、14px、数値列は右寄せ+tabular-nums。行hoverの地色なし。モバイル(≤640)は箱に積まず、`.static-table.is-rows` で1行目に 順位・名前・タイム、2行目に補足を置く。セルに `cell-rank` / `cell-main` / `cell-value` / `cell-sub` / `cell-pc`(PC だけ)のどれかを付ける。クルー名に団体名が含まれるときは団体をスマホで出さず、クルー名から団体ページへつなぐ。数字だけの列の少ない表は `.static-table` のまま、スマホでも表で見せる。
 - **セグメント**(すべて/男子/女子): 角丸0、選択=青地白文字、非選択=1px `rn-border` 枠。ページ番号の現在地も青地。
-- **入力欄**: 1px `rn-border` 枠。条件を入れた欄と、絞り込み中のチップは枠を青にして、どこで絞っているかを示す。
+- **入力欄**: 条件を入れた欄と、絞り込み中のチップは枠を青にして、どこで絞っているかを示す。
 - **ロゴ**: 「レガッタナビ」の6文字を、favicon の「レ」と同じ均一な太さの直線と水平に切った端で描いたもの。色は青(`rn-primary`)。形の元は `frontend/components/brand/logo.json` だけで、ヘッダー(`SiteLogo`、高さ20px)とOG画像が読む。favicon は青のタイルに白の「レ」。普通の書体で打ち直さない。
 - **チップ**(絞り込み条件): 1px枠、radius 2、12px。pill にしない。
 - **順位バッジ**: 直径26の円、12px/700。1位=青地白文字 / 2〜3位=灰青地 `rn-primary-soft` 墨文字 / 4位以下=`rn-surface-soft` 地 `rn-muted` 文字。金銀銅は廃止。**青と灰青は Final A の着順と歴代順位だけ**。Final B は1着でも優勝ではないので全順位を薄灰にする(`rankBadgeClass(rank, finalGroup)`)。
@@ -129,6 +131,7 @@ OG画像(`frontend/app/og/route.tsx`)も同じ値(白地・墨の見出し・左
 - 文字コントラストAA(4.5:1)。新色は必ず検証。
 - インタラクティブ要素にフォーカスリング必須。`aria-expanded` / `aria-controls` / `role` は既存実装(詳細条件・コンボボックス)の水準を保つ。
 - アニメーションには `motion-reduce:` 対応を必ず併記。
+- 検索が0件のときは、主ボタンの場所に「該当する記録がありません」と出す(0件へ移動するボタンを置かない)。
 - タップ領域はモバイルで40px以上(`max-[768px]:min-h-10` 等)。
 
 ---

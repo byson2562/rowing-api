@@ -512,22 +512,40 @@ thead th {
   border-top: 1px solid var(--border-strong);
 }
 
-/* モバイルは横スクロールをやめ、1行=1カードに積む(各tdのdata-labelを見出しに使う) */
+/* スマホの表(640px 以下)。箱に積まず、罫線だけで区切る(docs/design-rules.md §3)。
+   - 既定: 普通の表のまま。列が少ない数字の表(年度別戦績)向け
+   - .is-rows: 1行目に 順位・名前・値、2行目に補足を並べる。どの td も次のどれかを付ける
+       cell-rank  左端の順位バッジ / cell-main  名前 / cell-value  右端のタイム / cell-sub  2行目の補足
+       cell-pc    PC の表だけに出す(スマホでは名前に含まれる団体名や、値が無いセル) */
 @media (max-width: 640px) {
-  .static-table-wrap {
+  .static-table-wrap:has(.is-rows, .results-matrix) {
     overflow-x: visible;
   }
 
-  .static-table {
-    display: block;
+  .static-table a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
   }
 
+  .static-table:not(.is-rows, .results-matrix) td {
+    height: 40px;
+    padding-block: 0;
+    vertical-align: middle;
+  }
+
+  .static-table.is-rows,
+  .static-table.results-matrix,
+  .static-table.is-rows tbody,
+  .static-table.results-matrix tbody,
   /* table を block 化すると caption(table-caption)が縦潰れするので block に戻す */
-  .static-table-caption {
+  .is-rows .static-table-caption,
+  .results-matrix .static-table-caption {
     display: block;
   }
 
-  .static-table thead {
+  .is-rows thead,
+  .results-matrix thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -535,45 +553,81 @@ thead th {
     clip: rect(0 0 0 0);
   }
 
-  .static-table tbody {
-    display: block;
+  .is-rows tbody {
+    border-top: 1px solid var(--border-strong);
   }
 
-  .static-table tbody tr {
-    display: block;
-    margin-bottom: 10px;
-    padding: 4px 14px;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    background: #ffffff;
-  }
-
-  .static-table tbody tr:hover {
-    background: #ffffff;
-  }
-
-  .static-table td {
+  .is-rows tbody tr {
+    position: relative;
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 14px;
-    min-width: 0;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border-soft);
-    text-align: right;
-    white-space: normal;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
   }
 
-  .static-table td:last-child {
+  /* 順位のある行は、名前と補足の左端をバッジの右でそろえる */
+  .is-rows tbody tr:has(.cell-rank) {
+    padding-left: 38px;
+  }
+
+  /* 1行目と補足の間の改行 */
+  .is-rows tbody tr::after {
+    content: "";
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .static-table.is-rows td {
+    min-height: 40px;
+    padding: 0;
     border-bottom: 0;
+    white-space: normal;
+    display: flex;
+    align-items: center;
   }
 
-  .static-table td::before {
-    content: attr(data-label);
-    flex-shrink: 0;
+  .static-table.is-rows .cell-rank {
+    position: absolute;
+    top: 4px;
+    left: 0;
+  }
+
+  .static-table.is-rows .cell-main {
+    order: 1;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    font-size: 14px;
     font-weight: 500;
+  }
+
+  /* 2行に折り返したときに、下の補足と詰まりすぎないための余白 */
+  .static-table.is-rows .cell-main > a,
+  .static-table.is-rows .cell-main:not(:has(> a)) {
+    padding-block: 6px;
+  }
+
+  .static-table.is-rows .cell-value {
+    order: 2;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* 補足は1行目に寄せる。文字どうしは離れているので、押せる高さ 40px は保てる */
+  .static-table.is-rows .cell-sub {
+    order: 4;
+    margin-top: -10px;
+    font-size: 12px;
     color: var(--meta);
-    text-align: left;
+  }
+
+  .static-table.is-rows .cell-pc {
+    display: none;
   }
 }
 
@@ -616,13 +670,10 @@ thead th {
 }
 
 @media (max-width: 640px) {
-  /* 積みのときは年を各ブロックの見出しにし、開催のない大会の行は出さない。
-     共通の積み(1行=1枠)は使わず、罫線だけで区切る(§3 箱を作らない) */
-  .static-table.results-matrix tbody tr,
-  .static-table.results-matrix tbody tr:hover {
+  /* 年を各ブロックの見出しにし、開催のない大会の行は出さない */
+  .results-matrix tbody tr {
+    display: block;
     margin-bottom: 24px;
-    padding: 0;
-    border: 0;
   }
 
   .results-matrix tbody th {
@@ -632,22 +683,26 @@ thead th {
     font-size: 16px;
   }
 
-  .static-table.results-matrix td,
-  .static-table.results-matrix td:last-child {
+  .static-table.results-matrix td {
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 14px;
     padding: 0;
-    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: normal;
   }
 
-  .results-matrix td.is-empty {
+  .static-table.results-matrix td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-weight: 500;
+    color: var(--meta);
+    text-align: left;
+  }
+
+  .static-table.results-matrix td.is-empty {
     display: none;
-  }
-
-  /* 指で押せる高さ(40px)を確保する */
-  .results-matrix a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
   }
 
   .results-matrix-cell {
@@ -717,6 +772,12 @@ thead th {
   white-space: nowrap;
 }
 
+@media (max-width: 768px) {
+  .share-x-link {
+    min-height: 40px;
+  }
+}
+
 .share-x-link:hover {
   border-color: var(--text);
 }
@@ -772,12 +833,6 @@ thead th {
 .article-body h2 {
   margin: 2.4em 0 0;
   font-size: 24px;
-@media (max-width: 768px) {
-  .share-x-link {
-    min-height: 40px;
-  }
-}
-
   line-height: 1.5;
   font-weight: 700;
 }

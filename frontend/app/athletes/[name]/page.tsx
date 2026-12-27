@@ -227,7 +227,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
           <section className="static-section">
             <h2>種目別自己ベスト</h2>
             <div className="static-table-wrap">
-              <table className="static-table">
+              <table className="static-table is-rows">
                 <caption className="static-table-caption">{name}選手の種目別自己ベスト(収録データ内)</caption>
                 <thead>
                   <tr>
@@ -240,16 +240,16 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                 <tbody>
                   {bestRows.map((row) => (
                     <tr key={row.id}>
-                      <td data-label="種目">
+                      <td className="cell-main">
                         {hasRecordPage(row) ? (
                           <Link href={`/records/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
                         ) : (
                           `${row.event_name}${distanceNote(row)}`
                         )}
                       </td>
-                      <td data-label="自己ベスト">{row.time_display}</td>
-                      <td data-label="年">{row.year}</td>
-                      <td data-label="大会">
+                      <td className="cell-value">{row.time_display}</td>
+                      <td className="cell-sub">{row.year}</td>
+                      <td className="cell-sub">
                         <Link href={`/results/${row.year}/${encodeURIComponent(row.competition_name)}`}>
                           {row.competition_name}
                         </Link>
@@ -265,7 +265,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
         <section className="static-section">
           <h2>出場したレース</h2>
           <div className="static-table-wrap">
-            <table className="static-table">
+            <table className="static-table is-rows">
               <caption className="static-table-caption">{name}選手の出場レース(新しい順)</caption>
               <thead>
                 <tr>
@@ -279,25 +279,25 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
               <tbody>
                 {history.map((row) => (
                   <tr key={row.id}>
-                    <td data-label="年" className="text-rn-muted">
+                    <td className="cell-sub text-rn-muted">
                       {row.year}
                     </td>
-                    <td data-label="大会" className="!whitespace-normal">
+                    <td className="cell-main !whitespace-normal">
                       <Link href={`/results/${row.year}/${encodeURIComponent(row.competition_name)}`}>
                         {row.competition_name}
                       </Link>
-                      <span className="block text-[12px] leading-[1.6] text-rn-meta">
+                      <span className="block text-[12px] font-normal leading-[1.6] text-rn-meta max-[640px]:-mt-1.5 max-[640px]:pb-1.5">
                         {row.event_name} · {row.final_group}
                         {isStandardDistance(row) ? "" : " · 1000m"}
                       </span>
                     </td>
-                    <td data-label="順位">
+                    <td className="cell-rank">
                       <span className={rc.rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                     </td>
-                    <td data-label="タイム" className="text-right">
+                    <td className="cell-value text-right">
                       {row.time_display}
                     </td>
-                    <td data-label="所属">
+                    <td className="cell-sub">
                       <Link href={`/organizations/${encodeURIComponent(organizationSlug(row.organization))}`}>
                         {row.organization}
                       </Link>

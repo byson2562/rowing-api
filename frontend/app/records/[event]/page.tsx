@@ -134,7 +134,7 @@ export default async function EventRecordsPage(props: { params: Promise<Params> 
       <section className="static-section">
         <h2>歴代最速タイム Top{ranking.length}</h2>
         <div className="static-table-wrap">
-          <table className="static-table">
+          <table className="static-table is-rows">
             <caption className="static-table-caption">
               {event}の歴代最速タイム（決勝レース・収録データ内）
             </caption>
@@ -151,24 +151,24 @@ export default async function EventRecordsPage(props: { params: Promise<Params> 
             <tbody>
               {ranking.map((row, index) => (
                 <tr key={row.id}>
-                  <td data-label="歴代">
+                  <td className="cell-rank">
                     <span className={rankBadgeClass(index + 1)}>{index + 1}</span>
                   </td>
-                  <td data-label="タイム">{row.time_display}</td>
-                  <td data-label="クルー">
+                  <td className="cell-value">{row.time_display}</td>
+                  <td className="cell-main">
                     {isAthleteRecord(row) ? (
                       <Link href={`/athletes/${encodeURIComponent(row.crew_name)}`}>{row.crew_name}</Link>
                     ) : (
-                      row.crew_name
+                      <Link href={`/organizations/${encodeURIComponent(organizationSlug(row.organization))}`}>{row.crew_name}</Link>
                     )}
                   </td>
-                  <td data-label="団体">
+                  <td className={row.crew_name.startsWith(row.organization) ? "cell-pc" : "cell-sub"}>
                     <Link href={`/organizations/${encodeURIComponent(organizationSlug(row.organization))}`}>
                       {row.organization}
                     </Link>
                   </td>
-                  <td data-label="年">{row.year}</td>
-                  <td data-label="大会">
+                  <td className="cell-sub">{row.year}</td>
+                  <td className="cell-sub">
                     <Link href={`/results/${row.year}/${encodeURIComponent(row.competition_name)}`}>
                       {row.competition_name}
                     </Link>

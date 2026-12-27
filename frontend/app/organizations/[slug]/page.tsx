@@ -206,7 +206,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
         <section className="static-section">
           <h2>インターハイの成績</h2>
           <div className="static-table-wrap">
-            <table className="static-table">
+            <table className="static-table is-rows">
               <caption className="static-table-caption">
                 {organization}のインターハイ(全国高校総体)決勝の成績。タイムは1000m
               </caption>
@@ -224,23 +224,23 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
                   const competitionPath = `/results/${row.year}/${encodeURIComponent(row.competition_name)}`;
                   return (
                     <tr key={row.id}>
-                      <td data-label="年">
+                      <td className="cell-sub">
                         <Link href={competitionPath}>{row.year}</Link>
                       </td>
-                      <td data-label="種目">
+                      <td className="cell-main">
                         <Link href={`${competitionPath}/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
                       </td>
-                      <td data-label="選手">
+                      <td className={isAthleteRecord(row) ? "cell-sub" : "cell-pc"}>
                         {isAthleteRecord(row) ? (
                           <Link href={`/athletes/${encodeURIComponent(row.crew_name)}`}>{row.crew_name}</Link>
                         ) : (
                           <span aria-label="クルー種目のため選手名なし">–</span>
                         )}
                       </td>
-                      <td data-label="順位">
+                      <td className="cell-rank">
                         <span className={rc.rankBadgeClass(row.rank)}>{row.rank}</span>
                       </td>
-                      <td data-label="タイム">{row.time_display}</td>
+                      <td className="cell-value">{row.time_display}</td>
                     </tr>
                   );
                 })}
@@ -255,7 +255,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
           <section className="static-section">
             <h2>{hasBoth ? "全日本級の大会の種目別ベストタイム" : "種目別ベストタイム"}</h2>
             <div className="static-table-wrap">
-              <table className="static-table">
+              <table className="static-table is-rows">
                 <caption className="static-table-caption">
                   {organization}の種目別ベストタイム（収録データ内{hasBoth ? "、2000m" : ""}）
                 </caption>
@@ -270,16 +270,16 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
                 <tbody>
                   {bestRows.map((row) => (
                     <tr key={row.event_name}>
-                      <td data-label="種目">
+                      <td className="cell-main">
                         {hasRecordPage(row) ? (
                           <Link href={`/records/${encodeURIComponent(row.event_name)}`}>{row.event_name}</Link>
                         ) : (
                           row.event_name
                         )}
                       </td>
-                      <td data-label="ベストタイム">{row.time_display}</td>
-                      <td data-label="年">{row.year}</td>
-                      <td data-label="大会">
+                      <td className="cell-value">{row.time_display}</td>
+                      <td className="cell-sub">{row.year}</td>
+                      <td className="cell-sub">
                         <Link href={`/results/${row.year}/${encodeURIComponent(row.competition_name)}`}>
                           {row.competition_name}
                         </Link>
@@ -308,13 +308,13 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
                 <tbody>
                   {yearSummaries.map((summary) => (
                     <tr key={summary.year}>
-                      <td data-label="年">
+                      <td>
                         <Link href={`/results/${summary.year}`}>{summary.year}</Link>
                       </td>
-                      <td data-label="記録数">{summary.count}</td>
-                      <td data-label="優勝">{summary.gold}</td>
-                      <td data-label="2位">{summary.silver}</td>
-                      <td data-label="3位">{summary.bronze}</td>
+                      <td>{summary.count}</td>
+                      <td>{summary.gold}</td>
+                      <td>{summary.silver}</td>
+                      <td>{summary.bronze}</td>
                     </tr>
                   ))}
                 </tbody>

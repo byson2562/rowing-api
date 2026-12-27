@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import * as ac from "../../components/article/article-classes";
 import SiteLogo from "../../components/brand/SiteLogo";
+import { ErrorMessage, RequiredLabel, SentMessage } from "../../components/contact-forms";
 import * as lp from "../../components/lp/lp-classes";
 import { ChampionsTable, championRows } from "../../components/results/champions-table";
 import { MedalBars, MedalLegend, MedalYears } from "../../components/results/medal-figures";
@@ -12,6 +13,7 @@ import * as rc from "../../components/results/results-classes";
 import { sx } from "../../components/search/search-classes";
 import Button from "../../components/ui/Button";
 import { medalCounts, medalsByYear, topGoldOrganizations } from "../../lib/medals";
+import { ShareXLink } from "../components/share-x-link";
 import { allResults, availableYears, competitionsByRecency, getAthleteResults, sortForIndex } from "../../lib/results-data";
 
 // 部品の一覧(/design)。開発環境だけのページで、拡張子 .dev.tsx は next.config.mjs が本番ビルドの対象から外す。
@@ -53,7 +55,8 @@ const COLORS: [token: string, use: string][] = [
   ["--muted", "説明"],
   ["--meta", "日付・ラベル・表ヘッダー"],
   ["--border-strong", "表と節の上の線"],
-  ["--border", "行の線・入力欄の枠"],
+  ["--border-control", "入力欄の枠"],
+  ["--border", "行の線"],
   ["--border-soft", "図の目盛り"],
   ["--surface-soft", "hover・棒の地・4位以下のバッジ"],
   ["--bg", "背景"]
@@ -101,6 +104,11 @@ export default async function DesignPage() {
 
   const organizationRows = all.filter((item) => item.organization === ORGANIZATION);
   const medals = medalCounts(organizationRows);
+  const medalYears = medalsByYear(organizationRows, [...availableYears()].sort((a, b) => a - b));
+  const raceRows = latestRows
+    .filter((item) => item.competition_name === competition && item.event_name === "男子シングルスカル" && item.final_group === "Final A")
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 3);
   const golds = topGoldOrganizations(all.filter((item) => item.event_name.includes("男子")), 5);
 
   // 順位の推移は、Final A の出場がいちばん多い選手で見せる
@@ -187,12 +195,12 @@ export default async function DesignPage() {
         </Sample>
       </Section>
 
-      <Section id="form" title="フォーム" source="components/search/search-classes.ts と components/lp/lp-classes.ts">
+      <Section id="form" title="フォーム" source="components/search/search-classes.ts と components/lp/lp-classes.ts。フォーカスの枠は Tab キーで確かめます">
         <Sample name="性別の切り替え(左が選択中)">
           <div className={sx.genderTabs}>
-            <button type="button" className={sx.genderTabActive}>すべて</button>
-            <button type="button" className={sx.genderTabIdle}>男子</button>
-            <button type="button" className={sx.genderTabIdle}>女子</button>
+            <button type="button" className={sx.genderTabActive} aria-pressed="true">すべて</button>
+            <button type="button" className={sx.genderTabIdle} aria-pressed="false">男子</button>
+            <button type="button" className={sx.genderTabIdle} aria-pressed="false">女子</button>
           </div>
         </Sample>
         <Sample name="入力欄(条件なし / 条件あり / 文字の入力)">
@@ -211,9 +219,35 @@ export default async function DesignPage() {
             <button type="button" className={sx.filterActionBtn}>フィルタをクリア</button>
           </div>
         </Sample>
+        <Sample name="団体の候補(先頭が選択中)">
+          <div style={{ height: 120, maxWidth: 260 }}>
+            <div style={{ position: "relative" }}>
+            <div className={sx.comboboxMenu}>
+              <button type="button" className={sx.comboboxOptionActive}>団体(すべて)</button>
+              <button type="button" className={sx.comboboxOption}>日本大学</button>
+              <button type="button" className={sx.comboboxOption}>明治大学</button>
+            </div>
+            </div>
+          </div>
+        </Sample>
         <Sample name="結果へ移動">
           <div style={{ display: "flex" }}>
             <a className={sx.resultsJump} href="#form">該当 502件の結果へ移動 ↓</a>
+          </div>
+        </Sample>
+        <Sample name="0件のとき">
+          <p className={sx.noMatch}>該当する記録がありません。条件を減らしてください。</p>
+          <div className={sx.emptyResults}>
+            <p className={sx.emptyResultsText}>現在のフィルタ条件では該当データがありません。条件を一部解除してください。</p>
+            <button type="button" className={sx.emptyResultsBtn}>フィルタをクリアして再検索</button>
+          </div>
+        </Sample>
+        <Sample name="グラフの読み込み中">
+          <div style={{ position: "relative", height: 60 }}>
+            <div className={sx.chartLoading}>
+              <span className={sx.chartSpinner} aria-hidden="true" />
+              <span>Loading...</span>
+            </div>
           </div>
         </Sample>
         <Sample name="ページ番号(1が現在地)">
@@ -227,9 +261,19 @@ export default async function DesignPage() {
         <Sample name="お問い合わせの入力欄">
           <div style={{ maxWidth: 480 }}>
             <label className={lp.lpContactLabel}>
-              お名前
+              <RequiredLabel>お名前</RequiredLabel>
               <input className={lp.lpContactInput} />
             </label>
+            <label className={lp.lpContactLabel} style={{ marginTop: 12 }}>
+              口数
+              <select className={lp.lpContactSelect}><option>1口（年5,000円）</option></select>
+            </label>
+            <label className={lp.lpContactLabel} style={{ marginTop: 12 }}>
+              メッセージ（任意）
+              <textarea className={lp.lpContactTextarea} rows={3} />
+            </label>
+            <ErrorMessage />
+            <SentMessage>お問い合わせを送信しました。内容を確認のうえ、メールでご連絡します。</SentMessage>
           </div>
         </Sample>
       </Section>
@@ -267,9 +311,60 @@ export default async function DesignPage() {
         </Sample>
       </Section>
 
-      <Section id="table" title="表" source="components/results/champions-table.tsx と components/article/article-classes.ts">
+      <Section id="table" title="表" source="components/results/champions-table.tsx、app/globals.css の .static-table、components/article/article-classes.ts">
         <Sample name={`種目別の優勝クルー(${latestYear}年 ${competition} の先頭4種目)`}>
           <ChampionsTable rows={champions} caption="種目別の優勝クルーの例" />
+        </Sample>
+        <Sample name="結果の表(.static-table.is-rows。640px以下は1行目に名前とタイム、2行目に補足)">
+          <div className="static-table-wrap">
+            <table className="static-table is-rows">
+              <caption className="static-table-caption">着順の例</caption>
+              <thead>
+                <tr>
+                  <th>順位</th>
+                  <th>クルー</th>
+                  <th>団体</th>
+                  <th>タイム</th>
+                </tr>
+              </thead>
+              <tbody>
+                {raceRows.map((item) => (
+                  <tr key={item.id}>
+                    <td className="cell-rank"><span className={rc.rankBadgeClass(item.rank)}>{item.rank}</span></td>
+                    <td className="cell-main"><a href="#table">{item.crew_name}</a></td>
+                    <td className="cell-sub"><a href="#table">{item.organization}</a></td>
+                    <td className="cell-value">{item.time_display}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Sample>
+        <Sample name="数字だけの表(.static-table。スマホでも表のまま)">
+          <div className="static-table-wrap">
+            <table className="static-table">
+              <thead>
+                <tr>
+                  <th>年</th>
+                  <th>記録数</th>
+                  <th>優勝</th>
+                  <th>2位</th>
+                  <th>3位</th>
+                </tr>
+              </thead>
+              <tbody>
+                {medalYears.slice(-3).map((item) => (
+                  <tr key={item.year}>
+                    <td><a href="#table">{item.year}</a></td>
+                    <td>{item.count}</td>
+                    <td>{item.gold}</td>
+                    <td>{item.silver}</td>
+                    <td>{item.bronze}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Sample>
         <Sample name="記事の表(スマホは項目名つきの行に積む)">
           <div className={ac.articleTableWrap}>
@@ -298,7 +393,7 @@ export default async function DesignPage() {
       <Section id="figure" title="図" source="components/results/medal-figures.tsx・rank-timeline.tsx。優勝は必ず青。検索ページの棒グラフ(Recharts)は /search で確認します">
         <Sample name={`年ごとのメダル数(${ORGANIZATION})`}>
           <MedalLegend />
-          <MedalYears years={medalsByYear(organizationRows, [...availableYears()].sort((a, b) => a - b))} label={`${ORGANIZATION}の年ごとのメダル数`} />
+          <MedalYears years={medalYears} label={`${ORGANIZATION}の年ごとのメダル数`} />
         </Sample>
         <Sample name="優勝回数の横棒(男子)">
           <div style={{ maxWidth: 400 }}>
@@ -322,6 +417,14 @@ export default async function DesignPage() {
               <a href="#list" className={lp.lpReleaseLink}>大会日程のページを公開</a>
             </li>
           </ul>
+        </Sample>
+        <Sample name="パンくずとシェア">
+          <nav className="breadcrumbs" aria-label="パンくずの例">
+            <a href="#list">ホーム</a>
+            <span aria-hidden="true">›</span>
+            <span>大会結果一覧</span>
+          </nav>
+          <ShareXLink text="部品の一覧" path="/" />
         </Sample>
         <Sample name="項目のブロック">
           <dl className={lp.lpFactGrid}>
