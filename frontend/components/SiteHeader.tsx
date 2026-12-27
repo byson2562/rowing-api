@@ -35,8 +35,9 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname() ?? "";
 
+  // 最上部の青い線はサイトの目印(OG画像の青い罫線とそろえる)
   return (
-    <header className="border-b border-rn-border">
+    <header className="border-t-4 border-b border-t-rn-primary border-b-rn-border">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-5 py-3 md:px-10 md:py-0">
         <Link
           href="/"

@@ -56,12 +56,12 @@ const nextLabel = "shrink-0 font-bold text-rn-text";
 const nextName = "font-medium text-rn-text";
 const nextMeta = "text-rn-meta [font-variant-numeric:tabular-nums]";
 const nextLink = "text-rn-text underline hover:no-underline";
-// データの入口。PC 4列・タブレット 2列・スマホ 1列。
+// データの入口。PC 4列・それ以下 2列(スマホで最新の大会と図を上に出すため、1列に積まない)。
 // 入口と下の一覧は同じ4分割の格子に載せる(一覧は2列で、右の列の左端が入口の3つ目とそろう)。
 // 列の間は gap でなく各項目の右余白(40px)で取り、入口の下罫線を1本につなぐ
-const dataIndex = "m-0 grid list-none grid-cols-1 border-t border-rn-border-strong p-0 sm:grid-cols-2 lg:grid-cols-4";
+const dataIndex = "m-0 grid list-none grid-cols-2 border-t border-rn-border-strong p-0 lg:grid-cols-4";
 const dataItem = "border-b border-rn-border";
-const dataLink = "flex min-h-10 flex-col gap-1 py-4 pr-10 text-rn-text no-underline hover:underline";
+const dataLink = "flex min-h-10 flex-col gap-1 py-4 pr-10 text-rn-text no-underline hover:underline max-[640px]:py-3 max-[640px]:pr-3";
 const dataName = "text-[18px] font-bold leading-[1.5]";
 const dataMeta = "text-[13px] leading-[1.6] text-rn-meta [font-variant-numeric:tabular-nums]";
 // 最新の大会の種目別の優勝クルー。ホームで「何のサイトか」を中身で見せる

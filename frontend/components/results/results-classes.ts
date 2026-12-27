@@ -28,7 +28,9 @@ export const crewOrg = "text-[12px] text-rn-meta";
 // 1位=青地白文字 / 2〜3位=灰青地 / 4位以下=薄灰地。金銀銅は使わない
 const badgeBase =
   "inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[12px] font-bold leading-none [font-variant-numeric:tabular-nums]";
-export function rankBadgeClass(rank: number): string {
+// 青と灰青は Final A の着順と歴代順位だけ。Final B は1着でも優勝ではないので、全順位を薄灰にする
+export function rankBadgeClass(rank: number, finalGroup = "Final A"): string {
+  if (finalGroup !== "Final A") return `${badgeBase} bg-rn-surface-soft text-rn-muted`;
   if (rank === 1) return `${badgeBase} bg-rn-primary text-white`;
   if (rank <= 3) return `${badgeBase} bg-rn-primary-soft text-rn-text`;
   return `${badgeBase} bg-rn-surface-soft text-rn-muted`;
@@ -53,8 +55,13 @@ export const statsItem4 =
   "max-[640px]:[&:nth-child(n+3)]:border-t max-[640px]:[&:nth-child(n+3)]:border-rn-border";
 export const statsItem = "py-4 [&+&]:border-l [&+&]:border-rn-border [&+&]:pl-5";
 export const statsKey = "text-[12px] leading-[1.5] text-rn-meta";
-export const statsValue = "mx-0 mt-1 mb-0 text-[32px] font-bold leading-[1.2] text-rn-text [font-variant-numeric:tabular-nums]";
-export const statsUnit = "ml-1 text-[14px] font-normal";
+const statsValueBase = "mx-0 mt-1 mb-0 text-[32px] font-bold leading-[1.2] [font-variant-numeric:tabular-nums]";
+export const statsValue = `${statsValueBase} text-rn-text`;
+// 「優勝」の数。1回以上なら青(図の青と同じ意味)、0回は墨のまま
+export function statsWinsClass(wins: number): string {
+  return wins > 0 ? `${statsValueBase} text-rn-primary` : statsValue;
+}
+export const statsUnit = "ml-1 text-[14px] font-normal text-rn-text";
 
 // 図(上罫線なし版。統計 dl の直後に置く)
 export const figure = "mx-0 mt-12 mb-0";

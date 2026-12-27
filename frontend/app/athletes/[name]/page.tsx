@@ -199,7 +199,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
           </div>
           <div className={rc.statsItem}>
             <dt className={rc.statsKey}>優勝</dt>
-            <dd className={rc.statsValue}>
+            <dd className={rc.statsWinsClass(wins)}>
               {wins}
               <span className={rc.statsUnit}>回</span>
             </dd>
@@ -292,11 +292,7 @@ export default async function AthletePage(props: { params: Promise<Params> }) {
                       </span>
                     </td>
                     <td data-label="順位">
-                      {row.final_group === "Final A" ? (
-                        <span className={rc.rankBadgeClass(row.rank)}>{row.rank}</span>
-                      ) : (
-                        <span className="text-rn-muted">{row.rank}</span>
-                      )}
+                      <span className={rc.rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                     </td>
                     <td data-label="タイム" className="text-right">
                       {row.time_display}

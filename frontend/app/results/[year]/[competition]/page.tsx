@@ -105,6 +105,8 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
   const interhigh = isInterhighCompetition(competition);
   const finalARows = rows.filter((row) => row.final_group === "Final A");
   const hasFinalB = rows.length > finalARows.length;
+  // Final B は種目によって無いので、リンクの文言は種目ごとに決める
+  const finalBEvents = new Set(rows.filter((row) => row.final_group === "Final B").map((row) => row.event_name));
   const eventNames: string[] = [];
   const rowsByEvent = new Map<string, ResultRecord[]>();
   finalARows.forEach((row) => {
@@ -257,7 +259,7 @@ export default async function CompetitionResultsPage(props: { params: Promise<Pa
                       {eventName}
                     </Link>
                     <Link href={eventPath} className={rc.eventMore}>
-                      {hasFinalB ? "Final Bも見る" : "種目のページ"}
+                      {finalBEvents.has(eventName) ? "Final Bも見る" : "種目のページ"}
                     </Link>
                   </h3>
                   <table className={rc.eventTable}>

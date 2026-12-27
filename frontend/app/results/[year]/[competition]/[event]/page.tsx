@@ -194,7 +194,7 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
                   .map((row) => (
                     <tr key={row.id}>
                       <td data-label="順位">
-                        <span className={rankBadgeClass(row.rank)}>{row.rank}</span>
+                        <span className={rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                       </td>
                       <td data-label="クルー">{crewCell(row)}</td>
                       <td data-label="団体">

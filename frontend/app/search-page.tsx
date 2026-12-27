@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { sx } from "../components/search/search-classes";
+import { MedalLegend } from "../components/results/medal-figures";
 import { rankBadgeClass } from "../components/results/results-classes";
+import { organizationMedals } from "../lib/medals";
 import {
   Bar,
   BarChart,
@@ -271,7 +273,15 @@ export default function SearchPage() {
   const results: Result[] = payload.data;
   const pagination: Pagination = payload.pagination;
 
-  const organizationMedals = useMemo<StatPoint[]>(() => computeStats(filtered, "organization_medals"), [filtered]);
+  // 合計の多い順に、優勝(青)と 2〜3位(灰青)を積み上げる
+  const topOrganizationMedals = useMemo(
+    () =>
+      organizationMedals(filtered)
+        .map((row) => ({ label: row.organization, gold: row.gold, others: row.others, value: row.gold + row.others }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 8),
+    [filtered]
+  );
   const organizationGolds = useMemo<StatPoint[]>(() => computeStats(filtered, "organization_golds"), [filtered]);
   const winnerTrend = useMemo<StatPoint[]>(
     () => (event ? computeStats(filtered, "winner_time_trend") : []),
@@ -298,7 +308,6 @@ export default function SearchPage() {
   }, [dataset, filters, sourceRows]);
 
   const topOrganizationGolds = useMemo(() => organizationGolds.slice(0, 8), [organizationGolds]);
-  const topOrganizationMedals = useMemo(() => organizationMedals.slice(0, 8), [organizationMedals]);
   const genderTabOptions = useMemo(() => {
     const options = new Set(["男子", "女子"]);
     filterOptions.genders
@@ -992,7 +1001,7 @@ export default function SearchPage() {
         <article className={sx.chartCard} data-ga-event="chart_interaction" data-ga-label="organization_medals_chart" data-ga-location="/">
           <div className={sx.chartCardHead}>
             <h2 className={sx.chartCardTitle}>団体別メダル数(Top8)</h2>
-            <span className={sx.chartCardCaption}>Final A集計</span>
+            <MedalLegend />
           </div>
           <div className={sx.chartWrap} ref={organizationMedalChartRef} style={{ height: organizationBarChartHeight }}>
             {topOrganizationMedals.length > 0 && organizationMedalChartWidth > 0 ? (
@@ -1007,11 +1016,12 @@ export default function SearchPage() {
                 <XAxis type="category" dataKey="label" interval={0} height={52} tick={renderWrappedXAxisTick} />
                 <YAxis type="number" allowDecimals={false} width={40} tick={CHART_TICK} tickMargin={2} axisLine={false} tickLine={false} />
                 <Tooltip
-                  formatter={(value) => [`${value}個`, "メダル"]}
+                  formatter={(value, name) => [`${value}個`, name]}
                   labelFormatter={(label) => `団体: ${label}`}
                   contentStyle={CHART_TOOLTIP_STYLE}
                 />
-                <Bar dataKey="value" fill={CHART_BLUE}>
+                <Bar isAnimationActive={false} dataKey="gold" name="優勝" stackId="medals" fill={CHART_BLUE} />
+                <Bar isAnimationActive={false} dataKey="others" name="2〜3位" stackId="medals" fill={CHART_GREY}>
                   <LabelList dataKey="value" position="top" fontSize={11} fill={CHART_LABEL} />
                 </Bar>
               </BarChart>
@@ -1049,7 +1059,7 @@ export default function SearchPage() {
                   labelFormatter={(label) => `団体: ${label}`}
                   contentStyle={CHART_TOOLTIP_STYLE}
                 />
-                <Bar dataKey="value" fill={CHART_GREY}>
+                <Bar isAnimationActive={false} dataKey="value" fill={CHART_BLUE}>
                   <LabelList dataKey="value" position="top" fontSize={11} fill={CHART_LABEL} />
                 </Bar>
               </BarChart>
@@ -1081,7 +1091,7 @@ export default function SearchPage() {
                   {/* タイム差が読めるようY軸は0起点にせずデータ範囲へフィットさせる */}
                   <YAxis tickFormatter={formatSecondsForAxis} domain={["dataMin - 5", "dataMax + 5"]} tick={CHART_TICK} axisLine={false} tickLine={false} />
                   <Tooltip formatter={(value) => formatSecondsToTime(Number(value))} contentStyle={CHART_TOOLTIP_STYLE} />
-                  <Line type="monotone" dataKey="value" stroke={CHART_BLUE} strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: CHART_BLUE }} activeDot={{ r: 5 }} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="value" stroke={CHART_BLUE} strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: CHART_BLUE }} activeDot={{ r: 5 }} />
                 </LineChart>
               ) : null
             ) : winnerTrendSingle ? (
@@ -1177,7 +1187,7 @@ export default function SearchPage() {
                       <div className={sx.cellEllipsis}>{row.organization}</div>
                     </td>
                     <td className={`${sx.colRank} ${sx.tdHover}`}>
-                      <span className={rankBadgeClass(row.rank)}>{row.rank}</span>
+                      <span className={rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                     </td>
                     <td className={`${sx.colTime} ${sx.tdHover}`}>
                       {row.time_display}
@@ -1208,7 +1218,7 @@ export default function SearchPage() {
                 <header className={sx.resultCardHead}>
                   <span className={sx.resultCardTag}>{row.year}</span>
                   <span className={sx.resultCardTag}>{row.final_group}</span>
-                  <span className={`ml-auto ${rankBadgeClass(row.rank)}`}>{row.rank}</span>
+                  <span className={`ml-auto ${rankBadgeClass(row.rank, row.final_group)}`}>{row.rank}</span>
                 </header>
                 <p className={sx.resultCardEvent}>{row.event_name}</p>
                 <p className={sx.resultCardCompetition} title={row.competition_name}>

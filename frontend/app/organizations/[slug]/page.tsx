@@ -161,7 +161,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
       <dl className={rc.statsDl4} aria-label="通算成績">
         <div className={rc.statsItem4}>
           <dt className={rc.statsKey}>優勝</dt>
-          <dd className={rc.statsValue}>
+          <dd className={rc.statsWinsClass(medals.gold)}>
             {medals.gold}
             <span className={rc.statsUnit}>回</span>
           </dd>
@@ -192,9 +192,9 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
       {showMedalYears ? (
         <figure className={rc.figure}>
           <figcaption>
-            <span className={`block ${rc.figureTitle}`}>年ごとのメダル数</span>
+            <span className={`block ${rc.figureTitle}`}>{hasBoth ? "全日本級の大会の年ごとのメダル数" : "年ごとのメダル数"}</span>
             <span className={`block ${rc.figureSub}`}>
-              {hasBoth ? "全日本級の大会の" : ""}Final Aで3位以内に入った数。棒の上の数字は合計
+              Final Aで3位以内に入った数。棒の上の数字は合計{hasBoth ? "。インターハイは含まない" : ""}
             </span>
           </figcaption>
           <MedalLegend />
