@@ -13,13 +13,17 @@ const MEDAL_LABELS = [
   ["bronze", "3位"]
 ] as const;
 
+// 太字は Final A の3位以内、青は優勝だけ。Final B は1着でも優勝ではないので目立たせない
+function RankText({ row }: { row: ResultRecord }) {
+  const label = `${row.rank}位`;
+  if (row.final_group !== "Final A" || row.rank > 3) return <span>{label}</span>;
+  return <strong className={row.rank === 1 ? rc.racesWins : undefined}>{label}</strong>;
+}
+
 function RaceRow({ row, competitionPath }: { row: ResultRecord; competitionPath: string }) {
   const crew = crewLabel(row);
   return (
     <tr>
-      <td>
-        <span className={rc.rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
-      </td>
       <td>
         <Link href={`${competitionPath}/${encodeURIComponent(row.event_name)}`}>
           {row.event_name}
@@ -36,7 +40,10 @@ function RaceRow({ row, competitionPath }: { row: ResultRecord; competitionPath:
           </span>
         ) : null}
       </td>
-      <td>{row.final_group}</td>
+      <td>
+        {row.final_group}
+        <RankText row={row} />
+      </td>
       <td>{row.time_display}</td>
     </tr>
   );
@@ -70,9 +77,8 @@ export function OrganizationRaces({ years }: { years: YearRaces[] }) {
                 </caption>
                 <thead className="sr-only">
                   <tr>
-                    <th>順位</th>
                     <th>種目・クルー</th>
-                    <th>決勝</th>
+                    <th>順位</th>
                     <th>タイム</th>
                   </tr>
                 </thead>

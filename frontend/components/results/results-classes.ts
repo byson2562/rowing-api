@@ -130,15 +130,16 @@ export const racesYearLabel = "ml-1 text-[16px] font-bold text-rn-text";
 export const racesWins = "font-bold text-rn-primary";
 export const racesCount = "text-[13px] text-rn-meta";
 // グローバルの table { min-width: 980px } を打ち消す。行が数百になる団体があるので、行やセルにはクラスを付けず表に1回だけ書く。
-// 列は 順位 / 種目・クルー / 決勝 / タイム。1・3・4列目の幅を決め、大会が変わってもそろえる
+// 列は 種目・クルー / 順位(「Final A 1位」)/ タイム。2・3列目の幅を決め、大会が変わってもそろえる
 export const racesTable =
   "mb-6 w-full min-w-0 border-collapse text-[14px] leading-[1.5] text-rn-text [font-variant-numeric:tabular-nums] [table-layout:auto] " +
   "[&_caption]:pt-2 [&_caption]:pb-2 [&_caption]:text-left [&_caption]:font-bold [&_caption]:leading-[1.6] [&_caption]:[caption-side:top] " +
   "[&_a]:text-rn-text [&_a]:no-underline [&_a:hover]:underline max-md:[&_a]:inline-flex max-md:[&_a]:min-h-10 max-md:[&_a]:items-center " +
   "[&_td]:border-t [&_td]:border-b-0 [&_td]:border-rn-border [&_td]:px-0 [&_td]:py-2 [&_td]:align-middle max-md:[&_td]:py-0.5 " +
-  "[&_td:nth-child(1)]:w-[38px] [&_td:nth-child(2)]:font-medium " +
-  "[&_td:nth-child(3)]:w-[72px] max-md:[&_td:nth-child(3)]:w-[56px] [&_td:nth-child(3)]:whitespace-nowrap [&_td:nth-child(3)]:text-[12px] [&_td:nth-child(3)]:text-rn-meta " +
-  "[&_td:nth-child(4)]:w-[84px] max-md:[&_td:nth-child(4)]:w-[72px] [&_td:nth-child(4)]:whitespace-nowrap [&_td:nth-child(4)]:text-right [&_td:nth-child(4)]:font-bold";
+  "[&_td:nth-child(1)]:font-medium " +
+  "[&_td:nth-child(2)]:w-[110px] max-md:[&_td:nth-child(2)]:w-[88px] [&_td:nth-child(2)]:whitespace-nowrap [&_td:nth-child(2)]:text-[12px] [&_td:nth-child(2)]:text-rn-meta " +
+  "[&_td:nth-child(2)>*]:ml-1.5 [&_td:nth-child(2)>*]:text-[14px] [&_strong]:font-bold [&_strong:not([class])]:text-rn-text " +
+  "[&_td:nth-child(3)]:w-[84px] max-md:[&_td:nth-child(3)]:w-[64px] [&_td:nth-child(3)]:whitespace-nowrap [&_td:nth-child(3)]:text-right [&_td:nth-child(3)]:font-bold";
 // 団体名と違うクルー名・選手名。PC は種目の右、スマホは種目の下に左をそろえて置く
 export const racesCrew =
   "ml-3 text-[13px] font-normal text-rn-muted max-md:ml-0 max-md:block max-md:pb-2 max-md:[&:has(a)]:-mt-2.5 max-md:[&:has(a)]:pb-0";
