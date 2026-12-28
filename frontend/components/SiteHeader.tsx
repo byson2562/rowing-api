@@ -11,10 +11,10 @@ type NavLink = { href: string; label: string };
 const NAV_ITEMS: NavLink[] = [
   { href: "/search", label: "検索" },
   { href: "/results", label: "大会結果" },
-  { href: "/records", label: "歴代記録" },
   { href: "/organizations", label: "団体別" },
   { href: "/athletes", label: "選手別" },
   { href: "/articles", label: "記事" },
+  { href: "/records", label: "歴代記録" },
   { href: "/about", label: "レガッタナビとは" }
 ];
 

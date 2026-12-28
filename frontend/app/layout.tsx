@@ -148,9 +148,6 @@ export default function RootLayout({
               <Link href="/schedule" className={footerLinkClass}>
                 大会日程
               </Link>
-              <Link href="/records" className={footerLinkClass}>
-                歴代記録
-              </Link>
               <Link href="/organizations" className={footerLinkClass}>
                 団体別
               </Link>
@@ -159,6 +156,9 @@ export default function RootLayout({
               </Link>
               <Link href="/articles" className={footerLinkClass}>
                 記事
+              </Link>
+              <Link href="/records" className={footerLinkClass}>
+                歴代記録
               </Link>
               <Link href="/sponsor" className={footerLinkClass}>
                 スポンサー

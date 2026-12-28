@@ -146,10 +146,10 @@ export default async function HomePage() {
 
   const dataEntries = [
     { href: "/results", name: "大会結果", meta: `${summary.minYear}〜${summary.maxYear}年・${competitionCount}大会` },
-    { href: "/records", name: "歴代記録", meta: `${recordEvents.length}種目の最速タイム` },
     { href: "/organizations", name: "団体別", meta: `${organizations.length}団体の成績` },
     { href: "/athletes", name: "選手別", meta: `シングルスカルの${athleteCount}名` },
-    { href: "/search", name: "記録検索", meta: "大会・種目・団体で絞り込む" }
+    { href: "/search", name: "記録検索", meta: "大会・種目・団体で絞り込む" },
+    { href: "/records", name: "歴代記録", meta: `${recordEvents.length}種目の最速タイム` }
   ];
 
   // 記事は更新日(無ければ公開日)の新しい順に4本
