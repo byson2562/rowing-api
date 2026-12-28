@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 
 import { ShareXLink } from "../../components/share-x-link";
 import { MedalLegend, MedalYears } from "../../../components/results/medal-figures";
+import { OrganizationRaces } from "../../../components/results/organization-races";
 import * as rc from "../../../components/results/results-classes";
 import { medalCounts, medalsByYear } from "../../../lib/medals";
+import { racesByYear } from "../../../lib/organization-races";
 import {
   availableYears,
   findOrganizationBySlug,
@@ -49,7 +51,7 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const medals = medalCounts(rows);
   const path = `/organizations/${encodeURIComponent(organizationSlug(organization))}`;
   const title = `${organization}のローイング（ボート）記録`;
-  const description = `${organization}のローイング（ボート）大会成績。通算${rows.length}件の記録、優勝${medals.gold}回・2位${medals.silver}回・3位${medals.bronze}回。${rows.some((row) => !isStandardDistance(row)) ? "インターハイの成績" : "種目別ベストタイムと年度別戦績"}を掲載しています。`;
+  const description = `${organization}のローイング（ボート）大会成績。通算${rows.length}件の記録、優勝${medals.gold}回・2位${medals.silver}回・3位${medals.bronze}回。${rows.some((row) => !isStandardDistance(row)) ? "インターハイの成績" : "出場したレースの順位と種目別ベストタイム"}を掲載しています。`;
   const ogImage = ogImageUrl(organizationOg(organization, medals.gold, rows.length));
 
   return {
@@ -107,9 +109,8 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
     a.event_name.localeCompare(b.event_name, "ja")
   );
 
-  // 年度別戦績。図は収録している全年を古い順に、表は記録のある年だけを新しい順に並べる
+  // 図は収録している全年を古い順に並べる
   const medalYears = medalsByYear(standardRows, [...availableYears()].sort((a, b) => a - b));
-  const yearSummaries = medalYears.filter((year) => year.count > 0).reverse();
   // メダルを取った年が1年だけなら、図にしても棒が1本立つだけなので出さない
   const showMedalYears = medalYears.filter((year) => year.gold + year.silver + year.bronze > 0).length >= 2;
 
@@ -202,6 +203,16 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
         </figure>
       ) : null}
 
+      {standardRows.length > 0 ? (
+        <section className="static-section">
+          <h2>{hasBoth ? "全日本級の大会で出場したレース" : "出場したレース"}</h2>
+          <OrganizationRaces years={racesByYear(standardRows)} />
+          <p className={rc.figureNote}>
+            収録しているのは Final A と Final B の結果。選手名が分かるのはシングルスカルだけ。
+          </p>
+        </section>
+      ) : null}
+
       {interhighRows.length > 0 ? (
         <section className="static-section">
           <h2>インターハイの成績</h2>
@@ -284,37 +295,6 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
                           {row.competition_name}
                         </Link>
                       </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="static-section">
-            <h2>{hasBoth ? "全日本級の大会の年度別戦績" : "年度別戦績"}</h2>
-            <div className="static-table-wrap">
-              <table className="static-table">
-                <caption className="static-table-caption">{organization}の年度別戦績（Final Aのメダル数）</caption>
-                <thead>
-                  <tr>
-                    <th>年</th>
-                    <th>記録数</th>
-                    <th>優勝</th>
-                    <th>2位</th>
-                    <th>3位</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {yearSummaries.map((summary) => (
-                    <tr key={summary.year}>
-                      <td>
-                        <Link href={`/results/${summary.year}`}>{summary.year}</Link>
-                      </td>
-                      <td>{summary.count}</td>
-                      <td>{summary.gold}</td>
-                      <td>{summary.silver}</td>
-                      <td>{summary.bronze}</td>
                     </tr>
                   ))}
                 </tbody>

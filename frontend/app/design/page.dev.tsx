@@ -8,11 +8,13 @@ import { ErrorMessage, RequiredLabel, SentMessage } from "../../components/conta
 import * as lp from "../../components/lp/lp-classes";
 import { ChampionsTable, championRows } from "../../components/results/champions-table";
 import { MedalBars, MedalLegend, MedalYears } from "../../components/results/medal-figures";
+import { OrganizationRaces } from "../../components/results/organization-races";
 import { RankTimeline } from "../../components/results/rank-timeline";
 import * as rc from "../../components/results/results-classes";
 import { sx } from "../../components/search/search-classes";
 import Button from "../../components/ui/Button";
 import { medalCounts, medalsByYear, topGoldOrganizations } from "../../lib/medals";
+import { racesByYear } from "../../lib/organization-races";
 import { ShareXLink } from "../components/share-x-link";
 import { allResults, availableYears, competitionsByRecency, getAthleteResults, sortForIndex } from "../../lib/results-data";
 
@@ -365,6 +367,9 @@ export default async function DesignPage() {
               </tbody>
             </table>
           </div>
+        </Sample>
+        <Sample name={`出場したレース(${ORGANIZATION} の直近2年。年ごとに開閉する)`}>
+          <OrganizationRaces years={racesByYear(organizationRows).slice(0, 2)} />
         </Sample>
         <Sample name="記事の表(スマホは項目名つきの行に積む)">
           <div className={ac.articleTableWrap}>

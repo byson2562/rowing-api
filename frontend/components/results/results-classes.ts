@@ -120,3 +120,25 @@ export const medalYearsColumn = "flex flex-col justify-end";
 export const medalYearsTotal =
   "mb-1 text-center text-[11px] leading-none text-rn-meta [font-variant-numeric:tabular-nums]";
 export const medalYearsAxis = `${medalYearsColumns} mt-2 text-center text-[11px] leading-[1.4] text-rn-meta [font-variant-numeric:tabular-nums]`;
+
+// ---- 団体ページの「出場したレース」(年ごとの開閉 → 大会ごとの表) ----
+export const racesYears = "max-w-[800px] border-t border-rn-border-strong";
+export const racesYear = "border-b border-rn-border";
+export const racesSummary =
+  "cursor-pointer py-3 text-[14px] leading-[1.5] text-rn-muted hover:bg-rn-surface-soft focus-visible:outline-2 focus-visible:outline-rn-primary [font-variant-numeric:tabular-nums] [&>span+span]:ml-3";
+export const racesYearLabel = "ml-1 text-[16px] font-bold text-rn-text";
+export const racesWins = "font-bold text-rn-primary";
+export const racesCount = "text-[13px] text-rn-meta";
+// グローバルの table { min-width: 980px } を打ち消す。行が数百になる団体があるので、行やセルにはクラスを付けず表に1回だけ書く。
+// 列は 順位 / 種目・クルー / 決勝 / タイム。1・3・4列目の幅を決め、大会が変わってもそろえる
+export const racesTable =
+  "mb-6 w-full min-w-0 border-collapse text-[14px] leading-[1.5] text-rn-text [font-variant-numeric:tabular-nums] [table-layout:auto] " +
+  "[&_caption]:pt-2 [&_caption]:pb-2 [&_caption]:text-left [&_caption]:font-bold [&_caption]:leading-[1.6] [&_caption]:[caption-side:top] " +
+  "[&_a]:text-rn-text [&_a]:no-underline [&_a:hover]:underline max-md:[&_a]:inline-flex max-md:[&_a]:min-h-10 max-md:[&_a]:items-center " +
+  "[&_td]:border-t [&_td]:border-b-0 [&_td]:border-rn-border [&_td]:px-0 [&_td]:py-2 [&_td]:align-middle max-md:[&_td]:py-0.5 " +
+  "[&_td:nth-child(1)]:w-[38px] [&_td:nth-child(2)]:font-medium " +
+  "[&_td:nth-child(3)]:w-[72px] max-md:[&_td:nth-child(3)]:w-[56px] [&_td:nth-child(3)]:whitespace-nowrap [&_td:nth-child(3)]:text-[12px] [&_td:nth-child(3)]:text-rn-meta " +
+  "[&_td:nth-child(4)]:w-[84px] max-md:[&_td:nth-child(4)]:w-[72px] [&_td:nth-child(4)]:whitespace-nowrap [&_td:nth-child(4)]:text-right [&_td:nth-child(4)]:font-bold";
+// 団体名と違うクルー名・選手名。PC は種目の右、スマホは種目の下に左をそろえて置く
+export const racesCrew =
+  "ml-3 text-[13px] font-normal text-rn-muted max-md:ml-0 max-md:block max-md:pb-2 max-md:[&:has(a)]:-mt-2.5 max-md:[&:has(a)]:pb-0";

@@ -6,6 +6,7 @@ export type Release = { month: string; text: string; href: string };
 export const RELEASES_SHOWN = 6;
 
 export const RELEASES: Release[] = [
+  { month: "2026-12", text: "団体のページに、過去に出場したレースと順位の一覧を追加", href: "/organizations" },
   { month: "2026-12", text: "団体と大会のページに、メダル数の図を追加", href: "/organizations" },
   { month: "2026-12", text: "インターハイの決勝結果を収録（2025年・2026年）", href: "/results" },
   { month: "2026-11", text: "大会日程のページを公開", href: "/schedule" },
