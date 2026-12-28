@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { crewMembersLabel, crewMembersOf } from "../../lib/crew-members";
 import { crewLabel, type YearRaces } from "../../lib/organization-races";
 import { isAthleteRecord, type ResultRecord } from "../../lib/results-core";
 import * as rc from "./results-classes";
@@ -22,6 +23,7 @@ function RankText({ row }: { row: ResultRecord }) {
 
 function RaceRow({ row, competitionPath }: { row: ResultRecord; competitionPath: string }) {
   const crew = crewLabel(row);
+  const members = crewMembersOf(row.year)[row.id];
   return (
     <tr>
       <td>
@@ -39,6 +41,7 @@ function RaceRow({ row, competitionPath }: { row: ResultRecord; competitionPath:
             )}
           </span>
         ) : null}
+        {members ? <small>{crewMembersLabel(members)}</small> : null}
       </td>
       <td>
         {row.final_group}

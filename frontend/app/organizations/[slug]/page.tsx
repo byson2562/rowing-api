@@ -7,6 +7,7 @@ import { MedalLegend, MedalYears } from "../../../components/results/medal-figur
 import { OrganizationRaces } from "../../../components/results/organization-races";
 import * as rc from "../../../components/results/results-classes";
 import { medalCounts, medalsByYear } from "../../../lib/medals";
+import { SEAT_NOTE } from "../../../lib/crew-members";
 import { racesByYear } from "../../../lib/organization-races";
 import {
   availableYears,
@@ -208,7 +209,7 @@ export default async function OrganizationPage(props: { params: Promise<Params> 
           <h2>{hasBoth ? "全日本級の大会で出場したレース" : "出場したレース"}</h2>
           <OrganizationRaces years={racesByYear(standardRows)} />
           <p className={rc.figureNote}>
-            収録しているのは Final A と Final B の結果。選手名が分かるのはシングルスカルだけ。
+            収録しているのは Final A と Final B の結果。{SEAT_NOTE}
           </p>
         </section>
       ) : null}

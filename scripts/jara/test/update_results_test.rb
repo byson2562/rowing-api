@@ -33,14 +33,14 @@ class JaraResultsUpdaterTest < Minitest::Test
     records = JSON.parse((@data_dir / "2027.json").read)
 
     assert_equal "updated", first.fetch("status")
-    assert_equal 3, first.fetch("records")
+    assert_equal 5, first.fetch("records")
     assert_equal 1, first.fetch("target_competitions")
-    assert_equal 2, first.fetch("final_races")
+    assert_equal 3, first.fetch("final_races")
     assert_equal 1, first.fetch("skipped_untimed_rows")
-    assert_equal [11, 12, 13], records.map { |row| row.fetch("id") }
+    assert_equal [11, 12, 13, 14, 15], records.map { |row| row.fetch("id") }
     assert_equal "慶應義塾大学", records.find { |row| row["final_group"] == "Final B" }.fetch("organization")
-    assert_equal "早稲田大学", records.find { |row| row["rank"] == 1 && row["final_group"] == "Final A" }.fetch("organization")
-    assert_equal "単独チーム", records.find { |row| row["rank"] == 2 }.fetch("organization")
+    assert_equal "早稲田大学", records.find { |row| row["crew_name"] == "優勝選手" }.fetch("organization")
+    assert_equal "単独チーム", records.find { |row| row["crew_name"] == "単独チーム" }.fetch("organization")
     assert_includes @loader_path.read, "case 2027:"
 
     snapshot = [(@data_dir / "2027.json").read, (@data_dir / "index.json").read, @loader_path.read]
@@ -49,8 +49,37 @@ class JaraResultsUpdaterTest < Minitest::Test
     assert_equal "unchanged", second.fetch("status")
     assert_equal snapshot, [(@data_dir / "2027.json").read, (@data_dir / "index.json").read, @loader_path.read]
     validation = ResultsDatasetValidator.new(data_dir: @data_dir, loader_path: @loader_path).validate!
-    assert_equal 4, validation.fetch("total_count")
-    assert_equal 13, validation.fetch("max_id")
+    assert_equal 6, validation.fetch("total_count")
+    assert_equal 1, validation.fetch("crew_count")
+    assert_equal 15, validation.fetch("max_id")
+  end
+
+  def test_writes_seat_and_name_only_next_to_results
+    updater(2027).run!
+    crew = JSON.parse((@data_dir / "2027.json").read).find { |row| row["event_name"] == "男子ダブルスカル" && row["rank"] == 1 }
+
+    # シングルスカルと、氏名の無いクルーは書かない。身長・体重・カナも残さない
+    assert_equal({ crew.fetch("id").to_s => [["S", "山田 太郎"], ["B", "鈴木 一郎"]] }, JSON.parse(crews_path(2027).read))
+    refute crew.key?("members")
+  end
+
+  def test_refuses_to_lose_all_crew_members
+    crews_path(2027).dirname.mkpath
+    instance = updater(2027)
+    crews_path(2027).write(JSON.generate("11" => [["S", "山田 太郎"], ["B", "鈴木 一郎"]]))
+
+    error = assert_raises(RuntimeError) { instance.send(:validate_crews_kept!, {}) }
+    assert_includes error.message, "Refusing to remove all 2027 crew members"
+  end
+
+  def test_validator_rejects_crew_members_without_a_result
+    updater(2027).run!
+    crews_path(2027).write(JSON.generate("999" => [["S", "山田 太郎"], ["B", "鈴木 一郎"]]))
+
+    error = assert_raises(RuntimeError) do
+      ResultsDatasetValidator.new(data_dir: @data_dir, loader_path: @loader_path).validate!
+    end
+    assert_includes error.message, "Unknown result ID 999"
   end
 
   def test_refuses_missing_natural_key_even_when_record_count_is_unchanged
@@ -131,6 +160,10 @@ class JaraResultsUpdaterTest < Minitest::Test
   end
 
   private
+
+  def crews_path(year)
+    @data_dir.dirname / "crews" / "#{year}.json"
+  end
 
   def updater(year, allow_decrease: false)
     JaraResultsUpdater.new(

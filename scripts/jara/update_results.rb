@@ -45,6 +45,9 @@ class JaraResultsUpdater
     @allow_decrease = allow_decrease
     @request_delay = Float(request_delay)
     @last_request_at = nil
+    # 決勝の行(record_key)ごとの漕手 [[シート, 氏名], …]。結果の JSON は検索ページがブラウザで読むので、
+    # 重くしないよう data/crews/<年>.json に分けて書く
+    @members_by_key = {}
     @summary = {
       "year" => @year,
       "source_url" => @source_url,
@@ -53,6 +56,7 @@ class JaraResultsUpdater
       "final_races" => 0,
       "skipped_untimed_rows" => 0,
       "records" => 0,
+      "crews" => 0,
       "added_records" => 0,
       "changed" => false
     }
@@ -76,6 +80,8 @@ class JaraResultsUpdater
 
     merged_records = merge_with_stable_ids(scraped_records, existing_records)
     validate_year_records!(merged_records)
+    crews = build_crews(merged_records)
+    validate_crews_kept!(crews)
     year_content = JSON.generate(merged_records)
     index_content = build_index_content(merged_records)
     loader_content = build_loader_content
@@ -84,8 +90,10 @@ class JaraResultsUpdater
     changed_paths << write_if_changed(@data_dir / "#{@year}.json", year_content)
     changed_paths << write_if_changed(@data_dir / "index.json", index_content)
     changed_paths << write_if_changed(@loader_path, loader_content)
+    changed_paths << write_if_changed(crews_path, crews_content(crews)) if crews.any? || crews_path.exist?
 
     @summary["records"] = merged_records.length
+    @summary["crews"] = crews.length
     @summary["added_records"] = merged_records.length - existing_records.length
     @summary["changed"] = changed_paths.compact.any?
     @summary["changed_paths"] = changed_paths.compact.map(&:to_s)
@@ -204,7 +212,7 @@ class JaraResultsUpdater
         end
         next if crew_name.empty? || organization.empty?
 
-        {
+        record = {
           "year" => @year,
           "competition_name" => competition_name,
           "event_name" => event_name,
@@ -215,8 +223,54 @@ class JaraResultsUpdater
           "time_seconds" => time_seconds,
           "time_display" => format_time(time_seconds)
         }
+        members = extract_members(row)
+        @members_by_key[record_key(record)] = members if members.length > 1
+        record
       end
     end
+  end
+
+  # クルー名の行のすぐ下にある、開閉する行の表(シート・氏名・身長・体重)からシートと氏名だけを読む。
+  # 2022年より前のページには無い。シングルスカルはクルー名が選手名なので、呼び出し側で捨てる
+  def extract_members(row)
+    detail = row.next_element
+    return [] unless detail && detail["class"].to_s.split.include?("collapse")
+
+    detail.css("table tr").filter_map do |member_row|
+      cells = member_row.xpath("./td")
+      next if cells.length < 2
+
+      seat = normalize_space(cells[0].text).tr("Ａ-Ｚ０-９", "A-Z0-9")
+      # 氏名の上に小さくカナが付くページがある。氏名だけを残す
+      name = normalize_space(cells[1].xpath(".//text()[not(ancestor::small)]").map(&:text).join(" "))
+      next if seat.empty? || name.empty?
+
+      [seat, name]
+    end
+  end
+
+  def crews_path
+    @data_dir.dirname / "crews" / "#{@year}.json"
+  end
+
+  def build_crews(records)
+    records.filter_map do |record|
+      members = @members_by_key[record_key(record)]
+      [record.fetch("id").to_s, members] if members
+    end.to_h
+  end
+
+  # 1クルー1行。取り込みの差分を目で追えるようにする
+  def crews_content(crews)
+    "{\n#{crews.map { |id, members| "#{JSON.generate(id)}:#{JSON.generate(members)}" }.join(",\n")}\n}\n"
+  end
+
+  # 協会がページの作りを変えると、氏名だけが黙って全部消える。そのときは書き換えずに止める
+  def validate_crews_kept!(crews)
+    return if crews.any? || @allow_decrease || !crews_path.exist?
+    return if JSON.parse(crews_path.read).empty?
+
+    raise "Refusing to remove all #{@year} crew members"
   end
 
   def merge_with_stable_ids(scraped_records, existing_records)

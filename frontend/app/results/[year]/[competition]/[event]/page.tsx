@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ShareXLink } from "../../../../components/share-x-link";
-import { rankBadgeClass } from "../../../../../components/results/results-classes";
+import { crewMembers, figureNote, rankBadgeClass } from "../../../../../components/results/results-classes";
 import {
   availableYears,
   distanceNote,
@@ -16,6 +16,7 @@ import {
   sortForIndex,
   type ResultRecord
 } from "../../../../../lib/results-data";
+import { SEAT_NOTE, crewMembersLabel, crewMembersOf } from "../../../../../lib/crew-members";
 import { siteUrl } from "../../../../../lib/site-url";
 import { ogImageUrl } from "../../../../../lib/og-image";
 import { eventOg } from "../../../../../lib/og-targets";
@@ -110,6 +111,8 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
   const rows = sortForIndex(await getFilteredResults({ year: params.year, competition, event }, { includeShortCourse: true }));
   if (rows.length === 0) notFound();
 
+  const members = crewMembersOf(yearNumber);
+  const hasMembers = rows.some((row) => members[row.id]);
   const groups = ["Final A", "Final B"].filter((group) => rows.some((row) => row.final_group === group));
   const winner = rows.find((row) => row.final_group === "Final A" && row.rank === 1);
   const path = `/results/${params.year}/${encodeURIComponent(competition)}/${encodeURIComponent(event)}`;
@@ -196,7 +199,12 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
                       <td className="cell-rank">
                         <span className={rankBadgeClass(row.rank, row.final_group)}>{row.rank}</span>
                       </td>
-                      <td className="cell-main">{crewCell(row)}</td>
+                      <td className="cell-main">
+                        {crewCell(row)}
+                        {members[row.id] ? (
+                          <span className={crewMembers}>{crewMembersLabel(members[row.id])}</span>
+                        ) : null}
+                      </td>
                       <td className={row.crew_name.startsWith(row.organization) ? "cell-pc" : "cell-sub"}>
                         <Link href={`/organizations/${encodeURIComponent(organizationSlug(row.organization))}`}>
                           {row.organization}
@@ -210,6 +218,8 @@ export default async function CompetitionEventPage(props: { params: Promise<Para
           </div>
         </section>
       ))}
+
+      {hasMembers ? <p className={figureNote}>{SEAT_NOTE}</p> : null}
 
       <p className="static-cta">
         {hasRecordPage(rows[0]) ? (

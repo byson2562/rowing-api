@@ -136,10 +136,12 @@ export const racesTable =
   "[&_caption]:pt-2 [&_caption]:pb-2 [&_caption]:text-left [&_caption]:font-bold [&_caption]:leading-[1.6] [&_caption]:[caption-side:top] " +
   "[&_a]:text-rn-text [&_a]:no-underline [&_a:hover]:underline max-md:[&_a]:inline-flex max-md:[&_a]:min-h-10 max-md:[&_a]:items-center " +
   "[&_td]:border-t [&_td]:border-b-0 [&_td]:border-rn-border [&_td]:px-0 [&_td]:py-2 [&_td]:align-middle max-md:[&_td]:py-0.5 " +
-  "[&_td:nth-child(1)]:font-medium " +
+  "[&_td:nth-child(1)]:font-medium [&_small]:block [&_small]:[word-break:keep-all] [&_small]:pr-4 [&_small]:text-[12px] [&_small]:font-normal [&_small]:leading-[1.6] [&_small]:text-rn-meta max-md:[&_small]:pb-2 " +
   "[&_td:nth-child(2)]:w-[110px] max-md:[&_td:nth-child(2)]:w-[88px] [&_td:nth-child(2)]:whitespace-nowrap [&_td:nth-child(2)]:text-[12px] [&_td:nth-child(2)]:text-rn-meta " +
   "[&_td:nth-child(2)>*]:ml-1.5 [&_td:nth-child(2)>*]:text-[14px] [&_strong]:font-bold [&_strong:not([class])]:text-rn-text " +
   "[&_td:nth-child(3)]:w-[84px] max-md:[&_td:nth-child(3)]:w-[64px] [&_td:nth-child(3)]:whitespace-nowrap [&_td:nth-child(3)]:text-right [&_td:nth-child(3)]:font-bold";
 // 団体名と違うクルー名・選手名。PC は種目の右、スマホは種目の下に左をそろえて置く
 export const racesCrew =
   "ml-3 text-[13px] font-normal text-rn-muted max-md:ml-0 max-md:block max-md:pb-2 max-md:[&:has(a)]:-mt-2.5 max-md:[&:has(a)]:pb-0";
+// 種目別の結果ページで、クルー名の下に置く漕手の氏名。keep-all は、氏名の途中でなく「、」で折り返すため
+export const crewMembers = "block [word-break:keep-all] text-[12px] font-normal leading-[1.6] text-rn-meta max-md:pb-2";
